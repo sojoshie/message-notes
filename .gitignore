@@ -1,0 +1,10 @@
+build/
+node_modules/
+.DS_Store
+
+# Training outlines and personal notes are copyrighted or private. Never commit them.
+private/
+*.pdf
+notes*.json
+library*.json
+outline*.json

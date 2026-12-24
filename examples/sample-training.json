@@ -1,0 +1,222 @@
+{
+  "name": "Sample training",
+  "note": "Written for this project. Verses are from the King James Version, which is in the public domain.",
+  "messages": [
+    {
+      "n": 1,
+      "title": "Abiding in the Vine",
+      "reading": "John 15:1, 4-5",
+      "page": 1,
+      "verses": [
+        [
+          "John 15:1",
+          "I am the true vine, and my Father is the husbandman."
+        ]
+      ],
+      "points": [
+        {
+          "l": "I",
+          "lv": 0,
+          "t": "A branch lives by staying joined to the vine—John 15:4-5:",
+          "v": [
+            [
+              "John 15:4",
+              "Abide in me, and I in you. As the branch cannot bear fruit of itself, except it abide in the vine; no more can ye, except ye abide in me."
+            ],
+            [
+              "John 15:5",
+              "I am the vine, ye are the branches: He that abideth in me, and I in him, the same bringeth forth much fruit: for without me ye can do nothing."
+            ]
+          ],
+          "id": "1.I"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "The branch does not work to be joined; it simply remains where it already is.",
+          "v": [],
+          "id": "1.I.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "Whatever the branch needs is already in the vine, and it comes by way of the joining:",
+          "v": [],
+          "id": "1.I.B"
+        },
+        {
+          "l": "1",
+          "lv": 2,
+          "t": "We remain by keeping company with the Lord through the day, not only in the morning.",
+          "v": [],
+          "id": "1.I.B.1"
+        },
+        {
+          "l": "2",
+          "lv": 2,
+          "t": "We remain in His love by returning to it quickly whenever we wander—v. 9.",
+          "v": [
+            [
+              "John 15:9",
+              "As the Father hath loved me, so have I loved you: continue ye in my love."
+            ]
+          ],
+          "id": "1.I.B.2"
+        },
+        {
+          "l": "II",
+          "lv": 0,
+          "t": "Fruit is the natural result of life, not the reward of effort—Gal. 5:22-23:",
+          "v": [
+            [
+              "Gal. 5:22-23",
+              "But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, 23Meekness, temperance: against such there is no law."
+            ]
+          ],
+          "id": "1.II"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "Fruit takes a season, so a quiet week is not a wasted one.",
+          "v": [],
+          "id": "1.II.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "Fruit is for others to enjoy; no branch eats its own grapes.",
+          "v": [],
+          "id": "1.II.B"
+        },
+        {
+          "l": "III",
+          "lv": 0,
+          "t": "The word dwells in us richly when we give it room—Col. 3:16:",
+          "v": [
+            [
+              "Col. 3:16",
+              "Let the word of Christ dwell in you richly in all wisdom; teaching and admonishing one another in psalms and hymns and spiritual songs, singing with grace in your hearts to the Lord."
+            ]
+          ],
+          "id": "1.III"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "Reading a little every day makes more room than reading a great deal once.",
+          "v": [],
+          "id": "1.III.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "What we sing and share together stays with us longest.",
+          "v": [],
+          "id": "1.III.B"
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "The Care of the Shepherd",
+      "reading": "Psa. 23:1-4; John 10:11, 27",
+      "page": 2,
+      "verses": [
+        [
+          "Psa. 23:1",
+          "The LORD is my shepherd; I shall not want."
+        ]
+      ],
+      "points": [
+        {
+          "l": "I",
+          "lv": 0,
+          "t": "The Shepherd leads His sheep to rest before He leads them to work—Psa. 23:2-3:",
+          "v": [
+            [
+              "Psa. 23:2-3",
+              "He maketh me to lie down in green pastures: he leadeth me beside the still waters. 3He restoreth my soul: he leadeth me in the paths of righteousness for his name’s sake."
+            ]
+          ],
+          "id": "2.I"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "Green pastures and still waters come first in the psalm, and first in our day.",
+          "v": [],
+          "id": "2.I.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "Being restored is something done for us, not by us.",
+          "v": [],
+          "id": "2.I.B"
+        },
+        {
+          "l": "II",
+          "lv": 0,
+          "t": "The Shepherd is with us in the valley—v. 4:",
+          "v": [
+            [
+              "Psa. 23:4",
+              "Yea, though I walk through the valley of the shadow of death, I will fear no evil: for thou art with me; thy rod and thy staff they comfort me."
+            ]
+          ],
+          "id": "2.II"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "The psalm turns from speaking about Him to speaking to Him in the darkest verse.",
+          "v": [],
+          "id": "2.II.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "His presence is the comfort; the way out comes later.",
+          "v": [],
+          "id": "2.II.B"
+        },
+        {
+          "l": "III",
+          "lv": 0,
+          "t": "The sheep know His voice and follow Him together—John 10:11, 27:",
+          "v": [
+            [
+              "John 10:11",
+              "I am the good shepherd: the good shepherd giveth his life for the sheep."
+            ],
+            [
+              "John 10:27",
+              "My sheep hear my voice, and I know them, and they follow me:"
+            ]
+          ],
+          "id": "2.III"
+        },
+        {
+          "l": "A",
+          "lv": 1,
+          "t": "We learn a voice by hearing it often.",
+          "v": [],
+          "id": "2.III.A"
+        },
+        {
+          "l": "B",
+          "lv": 1,
+          "t": "A sheep alone is easily lost, so we need one another—Heb. 10:24-25.",
+          "v": [
+            [
+              "Heb. 10:24-25",
+              "And let us consider one another to provoke unto love and to good works: 25Not forsaking the assembling of ourselves together, as the manner of some is; but exhorting one another: and so much the more, as ye see the day approaching."
+            ]
+          ],
+          "id": "2.III.B"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "name": "message-notes",
+  "private": true,
+  "description": "Take notes beside a training outline. This file only holds shortcuts for contributors; there are no dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "scripts/build.sh",
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:app": "scripts/build.sh --test && node --test tests/app/*.test.mjs",
+    "format": "npx --yes prettier@3.7.4 --write 'src/**/*.{js,css}' 'tests/**/*.mjs' && swift format --in-place src/mac/*.swift tests/phone/*.swift"
+  }
+}

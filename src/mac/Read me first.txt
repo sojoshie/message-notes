@@ -1,0 +1,34 @@
+MESSAGE NOTES
+
+For taking notes beside a training outline and answering the study questions.
+Works on a Mac with macOS 13 or later. Your notes stay on your Mac.
+
+INSTALL
+1. Drag Message Notes onto the Applications folder in this window.
+2. Open Message Notes from Applications. The first time, your Mac will say it
+   can't check the app, because it isn't registered with Apple. Click Done.
+3. Open System Settings > Privacy & Security, scroll down to the message about
+   Message Notes, and click Open Anyway. You only do this once.
+   Only do this if you got the app from someone you trust.
+
+START
+1. Click Import outline PDF and choose your training's outline PDF.
+2. Check the list of messages, then click Import and open.
+3. Already have typed notes? Open the menu at the top right and choose
+   Import typed notes.
+
+WHILE YOU WRITE
+Type @ and a verse (@eph 2 10) or a point number (@2b3) to add it.
+Type # to tag a note, or / to see everything you can insert.
+A verse that isn't in your outline becomes a link to the Recovery Version
+online, which opens in your browser.
+
+ON YOUR IPHONE (OPTIONAL, FREE)
+1. On your iPhone, install Scriptable from the App Store and open it once. Use
+   the same Apple Account as your Mac, with iCloud Drive turned on.
+2. On your Mac, open Message Notes > Settings > iPhone and turn on syncing.
+3. A few minutes later, open Scriptable and tap Message Notes.
+This keeps a copy of your notes and outlines in your own iCloud Drive.
+
+Your notes are saved as you type. To keep a copy somewhere else, choose
+Back up notes in the same menu.
