@@ -163,10 +163,10 @@ function clearTray() {
   }
 }
 function noteSel() {
-  // text selected inside one of your notes
+  // text selected in a note shown beside a question. Notes you are writing are left alone, so formatting them always works
   const s = getSelection();
   if (!s.rangeCount || s.isCollapsed) return null;
-  const el = n => (n.nodeType === 1 ? n : n.parentElement)?.closest('.mine[data-note],.note'),
+  const el = n => (n.nodeType === 1 ? n : n.parentElement)?.closest('.mine[data-note]'),
     a = el(s.anchorNode);
   if (!a || a !== el(s.focusNode)) return null;
   const raw = s.toString().trim(),
@@ -176,7 +176,7 @@ function noteSel() {
   return t
     ? {
         html,
-        note: a.dataset.note || a.closest('.row').dataset.id,
+        note: a.dataset.note,
         text: t,
         range: s.getRangeAt(0).cloneRange(),
       }
@@ -189,7 +189,6 @@ function collect() {
   tray = [...mergeRanges([...trayKeys(), ...l]), ...trayNotes(), ...(n ? [n] : [])];
   lastBox = getSelection().getRangeAt(0).getBoundingClientRect();
   getSelection().removeAllRanges();
-  if (n && editing()) document.activeElement.blur();
   drawTray();
   showFloat();
 }
@@ -230,9 +229,11 @@ function quoteSel() {
   if (!outV()) return;
   if (ed && !tray.length) return toast('Select outline or verse text to quote it here.');
   doneQuoting();
-  const r = rowOf(p.id);
-  setCur(p.id);
-  insertBlocks($('.note', r), p.plain, p.n);
+  const to = caretNote() || $('.note', rowOf(p.id)),
+    r = to.closest('.row'),
+    id = r.dataset.id;
+  setCur(id);
+  insertBlocks(to, p.plain, p.n, id === p.id ? '' : ` at your cursor, in ${path(id) || 'the general notes'}`);
   const b = r.getBoundingClientRect(),
     m = main.getBoundingClientRect();
   if (b.top > m.bottom - 80 || b.bottom < m.top + 60) r.scrollIntoView({ block: 'center' });
@@ -255,6 +256,14 @@ document.addEventListener('selectionchange', () => {
     ed = (n.nodeType === 1 ? n : n.parentElement)?.closest('.ans,.note');
   if (ed && s.isCollapsed) caret = { ed, r: s.getRangeAt(0).cloneRange() };
 });
+function caretNote() {
+  // the note you were writing in, until you press Esc or scroll away from it
+  const ed = caret?.ed;
+  if (!ed?.isConnected || caret.left || !ed.matches('.note')) return null;
+  const b = ed.closest('.row').getBoundingClientRect(),
+    m = main.getBoundingClientRect();
+  return b.bottom > m.top + 20 && b.top < m.bottom - 20 ? ed : null;
+}
 function placeCaret(ed) {
   const c = caret,
     s = getSelection();
@@ -285,51 +294,73 @@ function undoQuote(ed, back) {
   $('#toast').classList.remove('show');
   return true;
 }
-function insertBlocks(ed, html, count = 1) {
+function insertBlocks(ed, html, count = 1, where = '') {
   const was = ed.innerHTML;
   const BL = /^(DIV|P|UL|OL|BLOCKQUOTE)$/,
     s = placeCaret(ed),
     t = document.createElement('template');
   t.innerHTML = html + '<div><br></div>';
-  const last = t.content.lastChild,
-    added = [...t.content.children].slice(0, -1);
   let n = s.anchorNode,
     ref = null;
-  if (n === ed) ref = ed.childNodes[s.anchorOffset - 1] || null;
-  else {
-    let top = null;
-    for (let x = n; x !== ed; x = x.parentNode) if (/^(UL|OL|BLOCKQUOTE)$/.test(x.nodeName)) top = x;
-    if (top) ref = top;
-    else {
-      while (n.parentNode !== ed && !BL.test(n.parentNode.nodeName) && !BL.test(n.nodeName)) n = n.parentNode;
-      ref = n;
-      if (
-        n.parentNode !== ed &&
-        !BL.test(n.nodeName) &&
-        ![...n.parentNode.children].some(x => BL.test(x.nodeName))
-      )
-        ref = n.parentNode;
+  const li = (n.nodeType === 1 ? n : n.parentElement).closest('li'),
+    inList = li && ed.contains(li) && ![...t.content.children].some(x => $('ul,ol,div,blockquote', x));
+  if (inList)
+    for (const x of [...t.content.children]) {
+      // in a list, each quote is the next item
+      const i = document.createElement('li');
+      i.append(...x.childNodes);
+      x.replaceWith(i);
     }
+  const last = t.content.lastChild,
+    added = [...t.content.children].slice(0, -1);
+  if (inList) {
+    if (li.textContent.trim()) li.after(t.content);
+    else li.replaceWith(t.content);
+  } else {
+    if (n === ed) ref = ed.childNodes[s.anchorOffset - 1] || null;
+    else {
+      let top = null;
+      for (let x = n; x !== ed; x = x.parentNode) if (/^(UL|OL|BLOCKQUOTE)$/.test(x.nodeName)) top = x;
+      if (top) ref = top;
+      else {
+        while (n.parentNode !== ed && !BL.test(n.parentNode.nodeName) && !BL.test(n.nodeName))
+          n = n.parentNode;
+        ref = n;
+        if (
+          n.parentNode !== ed &&
+          !BL.test(n.nodeName) &&
+          ![...n.parentNode.children].some(x => BL.test(x.nodeName))
+        )
+          ref = n.parentNode;
+      }
+    }
+    while (
+      ref?.nextSibling &&
+      !BL.test(ref.nodeName) &&
+      ref.nodeName !== 'BR' &&
+      !BL.test(ref.nextSibling.nodeName) &&
+      ref.nextSibling.nodeName !== 'BR'
+    )
+      ref = ref.nextSibling;
+    const blank = ref && ref.nodeType === 1 && /^(DIV|P)$/.test(ref.nodeName) && !ref.textContent.trim();
+    if (blank) ref.replaceWith(t.content);
+    else if (ref) ref.after(t.content);
+    else ed.prepend(t.content);
   }
-  while (
-    ref?.nextSibling &&
-    !BL.test(ref.nodeName) &&
-    ref.nodeName !== 'BR' &&
-    !BL.test(ref.nextSibling.nodeName) &&
-    ref.nextSibling.nodeName !== 'BR'
-  )
-    ref = ref.nextSibling;
-  const blank = ref && ref.nodeType === 1 && /^(DIV|P)$/.test(ref.nodeName) && !ref.textContent.trim();
-  if (blank) ref.replaceWith(t.content);
-  else if (ref) ref.after(t.content);
-  else ed.prepend(t.content);
+  if (inList && last.nextElementSibling) {
+    // between two bullets, no empty one is left behind
+    const q = last.previousElementSibling;
+    last.remove();
+    s.selectAllChildren(q);
+    s.collapseToEnd();
+  }
   const nx = last.nextSibling;
-  if (nx && nx.nodeType === 1 && /^(DIV|P)$/.test(nx.nodeName) && !nx.textContent.trim()) nx.remove();
-  s.collapse(last, 0);
+  if (nx && nx.nodeType === 1 && /^(DIV|P|LI)$/.test(nx.nodeName) && !nx.textContent.trim()) nx.remove();
+  if (last.isConnected) s.collapse(last, 0);
   keep(ed);
   qSteps.push({ key: edKey(ed), b: was, a: ed.innerHTML });
   if (qSteps.length > 60) qSteps.shift();
-  toast(count > 1 ? `${count} quotes added.` : 'Quote added.', 'Undo', () => {
+  toast((count > 1 ? `${count} quotes added` : 'Quote added') + where + '.', 'Undo', () => {
     if (ed.isConnected) {
       added.forEach(x => x.remove());
       keep(ed);

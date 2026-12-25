@@ -23,6 +23,10 @@ Type # to tag a note, or / to see everything you can insert.
 A verse that isn't in your outline becomes a link to the Recovery Version
 online, which opens in your browser.
 
+TO PRACTICE SPEAKING
+Choose Review > Speaking. The first time, your Mac asks to use the microphone
+and speech recognition. Your voice stays on your Mac.
+
 ON YOUR IPHONE (OPTIONAL, FREE)
 1. On your iPhone, install Scriptable from the App Store and open it once. Use
    the same Apple Account as your Mac, with iCloud Drive turned on.

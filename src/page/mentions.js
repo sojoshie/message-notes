@@ -14,6 +14,7 @@ const SLASH = [
   ['Quote', 'Set these words apart', () => DOES.bq()],
   ['Date', 'Today’s date', () => insertDate()],
   ['Link references', 'Link every verse named in this note', () => linkRefs()],
+  ['Link the whole message', 'Link every verse in this message’s notes', () => linkMessage()],
 ];
 function atText(ed, mode) {
   // the @… or #… just before the cursor
@@ -316,14 +317,61 @@ function tagsView(q) {
 }
 if (window.CSS?.highlights && window.Highlight) {
   // color tags as you type, without changing the note itself
-  const hl = new Highlight();
+  const hl = new Highlight(),
+    loose = new Highlight(); // references that aren’t links yet
   CSS.highlights.set('tag', hl);
+  CSS.highlights.set('loose', loose);
+  const kinds = Object.fromEntries(['ask', 'book', 'prayer', 'walk'].map(k => [k, new Highlight()]));
+  for (const [k, h] of Object.entries(kinds)) CSS.highlights.set(k, h);
+  const inReview = () => {
+    // questions and ministry books stand out in the notes gathered in Review, and prayers when you ask for them
+    for (const h of Object.values(kinds)) h.clear();
+    if (S.ui.view !== 'index' || ixTab !== 'notes') return;
+    for (const box of $$('#ixb .mine')) {
+      const lines = new Map();
+      const w = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode()); ) {
+        const b = n.parentElement.closest('li,div,p,blockquote');
+        if (b.matches('blockquote')) continue;
+        lines.has(b) ? lines.get(b).push(n) : lines.set(b, [n]);
+      }
+      for (const nodes of lines.values()) {
+        const t = nodes.map(n => n.data).join(''),
+          put = (k, s, e) => {
+            const r = new Range(),
+              at = (x, f) => {
+                for (const n of nodes) {
+                  if (x <= n.length) return r[f](n, x);
+                  x -= n.length;
+                }
+              };
+            at(s, 'setStart');
+            at(e, 'setEnd');
+            kinds[k].add(r);
+          };
+        for (const { s, e } of askSpans(t)) put('ask', s, e);
+        for (const { s, e } of booksIn(t)) put('book', s, e);
+        if ((ixKind === 'prayer' || ixKind === 'walk') && NOTEK[ixKind][1](t.trim()))
+          put(ixKind, 0, t.length);
+      }
+    }
+  };
   let due = 0;
   const run = () => {
     due = 0;
     hl.clear();
+    inReview();
+    loose.clear();
+    if ($('dialog[open]')) return; // WebKit would color words in the dialog too
     const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT);
-    for (let n; (n = w.nextNode()); )
+    for (let n; (n = w.nextNode()); ) {
+      if (/\d/.test(n.data) && n.parentElement.closest('.note,.ans,.rvt') && !n.parentElement.closest('a'))
+        for (const { s, e } of findRefs(n.data)) {
+          const r = new Range();
+          r.setStart(n, s);
+          r.setEnd(n, e);
+          loose.add(r);
+        }
       if (n.data.includes('#') && n.parentElement.closest('.note,.ans,.rvt,.mine'))
         for (const m of n.data.matchAll(TAGRE)) {
           const r = new Range(),
@@ -332,8 +380,11 @@ if (window.CSS?.highlights && window.Highlight) {
           r.setEnd(n, b);
           hl.add(r);
         }
+    }
   };
   new MutationObserver(() => {
     due ||= requestAnimationFrame(run);
   }).observe($('main'), { childList: true, subtree: true, characterData: true });
+  for (const d of $$('dialog'))
+    new MutationObserver(run).observe(d, { attributes: true, attributeFilter: ['open'] });
 }

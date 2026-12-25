@@ -185,6 +185,7 @@ final class Phone {
     }
 }
 let phone = Phone()
+let talk = Talk()
 
 let bibleHost = "text.recoveryversion.bible"
 final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithReply, WKUIDelegate, WKNavigationDelegate,
@@ -378,6 +379,28 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             o.beginSheetModal(for: win) { x in
                 if x == .OK, let u = o.url { phone.q.sync { phone.set("folder", u.path) } }
                 work()
+            }
+        case "talk":
+            guard let id = okID(b["id"]), let t = okID(b["training"]) else { return r(nil, "bad recording") }
+            switch b["do"] as? String {
+            case "start":
+                talk.send = { [weak self] o in
+                    self?.web.callAsyncJavaScript(
+                        "window.talkEvent(o)", arguments: ["o": o], in: nil, in: .page, completionHandler: nil)
+                }
+                talk.start(t, id, b["words"] as? [String] ?? []) { r($0, $1) }
+            case "stop": talk.stop { r($0, nil) }
+            case "play":
+                if let s = talk.play(t, id) { r(s, nil) } else { r(nil, "no recording") }
+            case "hush":
+                talk.hush()
+                r(true, nil)
+            case "remove":
+                talk.remove(t, id)
+                r(true, nil)
+            default:
+                talk.cancel(t, id)
+                r(true, nil)
             }
         case "menu":
             r(true, nil)
@@ -657,6 +680,7 @@ del.buildMenus()
     }
     func quit() {
         if env["TEST_FRONT"] != nil { before?.activate() }
+        guard env["TEST_KEYS"]?.isEmpty == false else { return app.terminate(nil) }  // the clipboard wasn't touched
         let g = NSPasteboard.general
         g.clearContents()
         g.writeObjects(

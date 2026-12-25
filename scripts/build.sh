@@ -28,7 +28,7 @@ sed "s/VERSION/$VERSION/g" src/mac/Info.plist > "$APP/Contents/Info.plist"
 # One binary for Apple silicon and Intel; the icon is drawn by a small program.
 PIDS=()
 for ARCH in arm64 x86_64; do
-  swiftc -O $FLAGS -target $ARCH-apple-macos13 -o "$TMP/$ARCH" src/mac/main.swift src/mac/pdf.swift & PIDS+=$!
+  swiftc -O $FLAGS -target $ARCH-apple-macos13 -o "$TMP/$ARCH" src/mac/main.swift src/mac/pdf.swift src/mac/talk.swift & PIDS+=$!
 done
 { swiftc -o "$TMP/icon" src/mac/icon.swift && "$TMP/icon" "$TMP/icon.iconset" &&
   iconutil -c icns -o "$APP/Contents/Resources/icon.icns" "$TMP/icon.iconset" } & PIDS+=$!

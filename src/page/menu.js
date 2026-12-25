@@ -14,6 +14,7 @@ const DOES = {
       JSON.stringify({ ...S, training: { id: T, name: training().name } }),
     ),
   restore: () => $('#file').click(),
+  talk: () => talkOn({ kind: 'message', m: S.ui.msg }),
   layout: () => {
     S.ui.layout = S.ui.layout === 'below' ? 'beside' : 'below';
     applyUI();
@@ -102,8 +103,9 @@ const MENUS = () => [
       ['Tag…', 'tag'],
       ['Today’s Date', 'date'],
       null,
-      ['Fill In or Link Typed Verse', 'verse'],
-      ['Link All References in This Note', 'linkrefs'],
+      ['Turn Reference Into Full Verse', 'verse'],
+      ['Link Verses in This Note', 'linkrefs'],
+      ['Link Verses in This Whole Message', 'linkall'],
       null,
       ['Quote What’s Selected', 'quote'],
       ['Outline Point Only', 'qpoint'],
@@ -151,6 +153,32 @@ const MENUS = () => [
     ],
   ],
   [
+    'Review',
+    [
+      ...[
+        'prayers',
+        'walk',
+        'asks',
+        'speak',
+        '',
+        'scripture',
+        'books',
+        'notes',
+        'tags',
+        'highlights',
+        'stars',
+      ].map(k =>
+        k
+          ? [IX[k][0].replace(/ (\w)/, m => m.toUpperCase()), 'ix' + k, S.ui.view === 'index' && ixTab === k]
+          : null,
+      ),
+      null,
+      ['Pray Over This Message', 'pray'],
+      ['Today’s Portion', 'today'],
+      ['Speak on This Message', 'talk'],
+    ],
+  ],
+  [
     'Go',
     [
       ['Next Point or Question', 'next'],
@@ -162,8 +190,6 @@ const MENUS = () => [
       ['Choose Previous Point or Verse', 'sup'],
       null,
       ['Star This Point', 'star'],
-      ['Pray Over This Message', 'pray'],
-      ['Today’s Portion', 'today'],
     ],
   ],
   [
@@ -174,6 +200,78 @@ const MENUS = () => [
     ],
   ],
 ];
+/* the ⋯ menu: how it looks first, then what to do with your notes */
+const ICON = {
+  // drawn on an 18-point square
+  layout: '<rect x="2" y="3" width="14" height="12" rx="2.5"/><path d="M9.5 3v12M12 6.5h1.5M12 9h1.5"/>',
+  allv: '<path d="M3 5h12M6 9h9M6 13h9M3 9h.01M3 13h.01"/>',
+  nav: '<rect x="2" y="3" width="14" height="12" rx="2.5"/><path d="M7 3v12"/>',
+  library: '<path d="M3 4.5h4l1.5 2H15v8H3z"/>',
+  innotes: '<path d="M9 2.5v8M6 7.8l3 3 3-3M3 12v2.5h12V12"/>',
+  print: '<path d="M5 6.5v-4h8v4M5 12.5H3v-6h12v6h-2M5 10.5h8v5H5z"/>',
+  md: '<path d="M5 2.5h5.5L14 6v9.5H5zM10.5 2.5V6H14M7.5 9.5h4M7.5 12h4"/>',
+  backup: '<path d="M9 11.5v-8M6 6.3l3-3 3 3M3 12v2.5h12V12"/>',
+  restore: '<path d="M3.5 9a5.5 5.5 0 1 0 1.8-4.1L3.5 6.5M3.5 3v3.5H7M9 6v3.2l2.2 1.3"/>',
+  settings:
+    '<path d="M3 5.5h6M13 5.5h2M3 12.5h2M9 12.5h6"/><circle cx="11" cy="5.5" r="1.8"/><circle cx="7" cy="12.5" r="1.8"/>',
+  keys: '<rect x="2" y="4.5" width="14" height="9" rx="2"/><path d="M5 7.5h.01M8 7.5h.01M11 7.5h.01M13.5 7.5h.01M6 10.7h6"/>',
+};
+function menuHTML() {
+  const dark = S.ui.theme === 'dark',
+    item = (a, n, k = '') =>
+      `<button role="menuitem" data-m="${a}"><svg viewBox="0 0 18 18" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[a]}</svg><span>${n}</span>${k ? `<kbd>${k}</kbd>` : ''}</button>`;
+  return `<div class="mtop"><div class="seg" role="group" aria-label="Screen"><button data-th="light" aria-pressed="${!dark}">Light</button><button data-th="dark" aria-pressed="${dark}">Dark</button></div><div class="seg" role="group" aria-label="Text size"><button data-zm="-1" aria-label="Smaller text"><small>A</small></button><output>${S.ui.fs}</output><button data-zm="1" aria-label="Larger text">A</button></div></div>
+<div class="mg">${item('layout', S.ui.layout === 'below' ? 'Put notes beside the outline' : 'Put notes below each point')}${item('allv', 'Show or hide all verses')}${item('nav', S.ui.nonav ? 'Show the message list' : 'Hide the message list')}</div>
+<div class="mg">${item('library', 'Trainings', keysFor('lib')[0] ? showKey(keysFor('lib')[0]) : '')}${item('innotes', 'Import typed notes')}${item('print', 'Print or save as PDF', '⌘P')}${item('md', 'Export notes as text')}</div>
+<div class="mg">${item('backup', 'Back up notes')}${item('restore', 'Restore a backup')}</div>
+<div class="mg">${item('settings', 'Settings', native ? '⌘,' : '')}${item('keys', 'Keyboard shortcuts')}</div>`;
+}
+function showMenu(on = !$('.menu').classList.contains('show')) {
+  if (on) $('.menu').innerHTML = menuHTML();
+  $('.menu').classList.toggle('show', on);
+  $('#mbtn').setAttribute('aria-expanded', on);
+}
+$('.menu').addEventListener('click', e => {
+  const b = e.target.closest('[data-th],[data-zm]');
+  if (!b) return;
+  e.stopPropagation(); // these stay open, so you can see what they do
+  if (b.dataset.zm) zoom(+b.dataset.zm);
+  else if (S.ui.theme !== b.dataset.th) toggleTheme();
+  showMenu(true);
+});
+function menuKey(d) {
+  const l = $$('.menu button').filter(b => b.offsetHeight);
+  l[
+    (l.indexOf(document.activeElement) +
+      d +
+      l.length +
+      (d < 0 && l.indexOf(document.activeElement) < 0 ? 1 : 0)) %
+      l.length
+  ].focus();
+}
+
+/* ---------- the message list slides out from the left edge when it is hidden ---------- */
+let navDue = 0;
+const navPeek = on => document.body.classList.toggle('peeknav', on);
+if (!PHONE) {
+  document.addEventListener('mousemove', e => {
+    const b = document.body.classList;
+    if (!(b.contains('nonav') || innerWidth <= 1000) || b.contains('blank') || e.buttons || $('dialog[open]'))
+      return;
+    const top = $('header').offsetHeight,
+      out = b.contains('peeknav'),
+      want = out
+        ? e.clientX < $('nav').offsetWidth + 24 && e.clientY > top - 40
+        : e.clientX <= 8 && e.clientY > top;
+    if (want === out) {
+      clearTimeout(navDue);
+      navDue = 0;
+    } else navDue ||= setTimeout(() => ((navDue = 0), navPeek(want)), want ? 90 : 260);
+  });
+  document.documentElement.addEventListener('mouseleave', () => {
+    if (!document.body.classList.contains('peeknav')) (clearTimeout(navDue), (navDue = 0));
+  });
+}
 let menuWas = '',
   menuDue = 0;
 const FIXED = { settings: 'cmd+,', print: 'cmd+p', bigger: 'cmd++', smaller: 'cmd+-' },
@@ -206,9 +304,9 @@ function sendMenu() {
   }, 30);
 }
 function runMenu(a) {
-  if ($('#dlg').open || $('#pray').open || $('#pal').open) return;
+  if ($$('dialog').some(d => d.open)) return;
   atClose();
-  $('.menu').classList.remove('show');
+  showMenu(false);
   const act = ACTS[a];
   if (act) {
     if (!act[3] || act[3]()) act[2]();

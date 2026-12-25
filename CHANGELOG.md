@@ -2,6 +2,33 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.6.0 (2026-12-24)
+
+### Added
+- Review has its own list on the left, with shortcuts: Prayers, Daily walk, My questions, Speaking, Scripture, Ministry books
+  and more. It uses the width of the window.
+- Prayers are found whether you speak to the Lord, the Father or the Spirit, and sorted into thanks, asking and confessing.
+- Daily walk gathers what your notes tell you to do. Choose something to practice and check it off each day.
+- Speaking practice: speak against the clock, then see your timing, pace, filler words and supporting verses.
+- One button links every verse you typed in a message. References in the outline show their verse when clicked.
+- Questions and ministry books in your notes stand out in Review.
+- Formatting buttons appear when you select words in your own notes.
+- The message list slides out from the left edge when it is hidden.
+
+### Changed
+- Praying over a message is a guided flow, phrase by phrase, with your own prayers and something to live out.
+- Suggested points are fewer and closer to the question, and say why they are there.
+- A typed reference can become the full verse from anywhere, not only right after typing it.
+- A clearer menu, smoother motion, and bold text that no longer switches to a font's Black style.
+- The arrow keys move through the points, their verses and your notes.
+
+### Fixed
+- Command-X always cuts, also when a linked verse is selected.
+- Quotes go where your cursor was, not to the end of the note.
+- Empty lines at the end of a note are removed when you leave it.
+- Bold works the first time on a linked verse, and hiding verses hides their buttons too.
+- Labels no longer overlap in Review.
+
 ## 1.5.1 (2026-12-24)
 
 ### Fixed

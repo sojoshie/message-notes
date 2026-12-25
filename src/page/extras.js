@@ -31,70 +31,125 @@ function toClip(html, text) {
   if (native) return native.postMessage({ op: 'copy', html, text });
   return navigator.clipboard?.writeText(text);
 }
+const BLOCK = /^(DIV|P|UL|OL|LI|BLOCKQUOTE)$/;
 function cutKey(e) {
-  // Command-X with nothing selected takes the whole line; on the outline it copies a quote
+  // Command-X only ever cuts: what is selected or, with nothing selected, the whole line
   const s = getSelection(),
     ed = editing();
-  if (document.activeElement.matches('input,textarea')) return false;
-  if (ed?.matches('.note,.ans') && s.isCollapsed) {
-    let n =
-      s.anchorNode.nodeType === 1 && s.anchorNode === ed
-        ? ed.childNodes[Math.min(s.anchorOffset, ed.childNodes.length - 1)]
-        : s.anchorNode;
-    if (!n || !ed.textContent.trim()) return false;
-    e.preventDefault();
-    const el = n.nodeType === 1 ? n : n.parentElement,
-      b = el.closest('li,blockquote,div:not(.note):not(.ans),p'),
-      r = document.createRange();
-    let del = null;
-    if (b && ed.contains(b) && b !== ed) {
-      r.selectNodeContents(b);
-      if (
-        b.previousElementSibling &&
-        b.previousElementSibling === b.previousSibling &&
-        b.previousSibling.nodeName === b.nodeName &&
-        !$('ul,ol', b.previousSibling)
-      )
-        del = b.previousSibling;
-    } else {
-      while (n.parentNode !== ed) n = n.parentNode;
-      let a = n,
-        z = n;
-      const stop = x => !x || /^(BR|DIV|UL|OL|BLOCKQUOTE|P)$/.test(x.nodeName);
-      while (!stop(a.previousSibling)) a = a.previousSibling;
-      while (!stop(z.nextSibling)) z = z.nextSibling;
-      r.setStartBefore(a);
-      r.setEndAfter(z.nextSibling?.nodeName === 'BR' ? z.nextSibling : z);
-    }
-    let h = rangeHTML(r);
-    const t = plain(h);
-    if (!t) return true;
-    if (b?.nodeName === 'LI')
-      h = `<${b.parentNode.nodeName.toLowerCase()}><li>${h}</li></${b.parentNode.nodeName.toLowerCase()}>`;
-    toClip(h, t);
-    if (del) {
-      const e = document.createRange();
-      e.selectNodeContents(del);
-      r.setStart(e.endContainer, e.endOffset);
-    }
-    s.removeAllRanges();
-    s.addRange(r);
-    document.execCommand('delete');
-    keep(ed);
-    return true;
-  }
-  if (!ed || tray.length) {
-    const p = pickedSource();
-    if (p) {
-      e.preventDefault();
-      toClip(p.plain, md(p.plain));
-      doneQuoting();
-      toast('Copied as a quote. The outline itself stays as it is.');
-      return true;
-    }
-  }
-  return false;
+  if (!ed?.matches('.note,.ans,.rvt') || !s.rangeCount) return false;
+  if (s.isCollapsed) return cutLine(e, ed, s);
+  // the browser won't cut into a link, so links at either end are taken whole
+  const r = s.getRangeAt(0).cloneRange(),
+    link = n => (n.nodeType === 1 ? n : n.parentElement).closest('a.ref'),
+    a = link(r.startContainer),
+    z = link(r.endContainer);
+  if (a) r.setStartBefore(a);
+  if (z) r.setEndAfter(z);
+  if (!a && !z && !$('a.ref', r.cloneContents())) return false;
+  e.preventDefault();
+  const h = rangeHTML(r);
+  toClip(h, plain(h));
+  dropRange(ed, r);
+  return true;
 }
+function dropRange(ed, r) {
+  const s = getSelection(),
+    was = ed.innerHTML;
+  s.removeAllRanges();
+  s.addRange(r);
+  document.execCommand('delete');
+  if (ed.innerHTML === was) {
+    r.deleteContents();
+    qSteps.push({ key: edKey(ed), b: was, a: ed.innerHTML });
+  }
+  keep(ed);
+}
+function cutLine(e, ed, s) {
+  let n = s.anchorNode;
+  if (n === ed) {
+    // between two pieces: the line is the one the cursor comes after
+    const before = ed.childNodes[s.anchorOffset - 1],
+      after = ed.childNodes[s.anchorOffset];
+    n = before && before.nodeName !== 'BR' && !BLOCK.test(before.nodeName) ? before : after || before;
+  }
+  if (!n || !ed.textContent.trim()) return false;
+  e.preventDefault();
+  const el = n.nodeType === 1 ? n : n.parentElement,
+    b = el.closest('li,blockquote,div:not(.ed):not(.note),p'),
+    r = document.createRange();
+  let del = null;
+  if (b && ed.contains(b) && b !== ed) {
+    r.selectNodeContents(b);
+    if (
+      b.previousElementSibling &&
+      b.previousElementSibling === b.previousSibling &&
+      b.previousSibling.nodeName === b.nodeName &&
+      !$('ul,ol', b.previousSibling)
+    )
+      del = b.previousSibling;
+  } else {
+    while (n.parentNode !== ed) n = n.parentNode;
+    let a = n,
+      z = n;
+    const stop = x => !x || x.nodeName === 'BR' || BLOCK.test(x.nodeName);
+    while (!stop(a.previousSibling)) a = a.previousSibling;
+    while (!stop(z.nextSibling)) z = z.nextSibling;
+    r.setStartBefore(a);
+    r.setEndAfter(z.nextSibling?.nodeName === 'BR' ? z.nextSibling : z);
+  }
+  let h = rangeHTML(r);
+  const t = plain(h);
+  if (!t) return true;
+  if (b?.nodeName === 'LI')
+    h = `<${b.parentNode.nodeName.toLowerCase()}><li>${h}</li></${b.parentNode.nodeName.toLowerCase()}>`;
+  toClip(h, t);
+  if (del) {
+    const x = document.createRange();
+    x.selectNodeContents(del);
+    r.setStart(x.endContainer, x.endOffset);
+  }
+  dropRange(ed, r);
+  return true;
+}
+document.addEventListener(
+  'cut', // Cut in the Edit menu
+  e => {
+    if (!getSelection().isCollapsed) cutKey(e);
+  },
+  true,
+);
+
+/* ---------- blank lines left hanging at the end of a note ---------- */
+function tidy(el) {
+  const blank = x =>
+    x.nodeType === 3
+      ? !x.data.trim()
+      : x.nodeName === 'BR' || (BLOCK.test(x.nodeName) && !x.textContent.trim() && !$('a', x));
+  let n,
+    cut = false;
+  while ((n = el.lastChild) && blank(n)) {
+    const p = n.previousSibling;
+    if (n.nodeType === 3 && p && p.nodeName !== 'BR' && !BLOCK.test(p.nodeName)) break; // the space after a link
+    n.remove();
+    cut = true;
+  }
+  if (n?.nodeType === 1 && /^(DIV|P|UL|OL|LI)$/.test(n.nodeName)) cut = tidy(n) || cut;
+  return cut;
+}
+function tidyEd(ed) {
+  const was = ed.innerHTML;
+  if (!tidy(ed)) return;
+  for (const x of qSteps)
+    if (x.key === edKey(ed)) for (const k of ['a', 'b']) if (x[k] === was) x[k] = ed.innerHTML; // Undo still recognizes the note
+  keep(ed);
+}
+document.addEventListener('focusout', e => {
+  const ed = e.target;
+  if (ed.matches?.('.note,.ans,.rvt'))
+    setTimeout(() => {
+      if (ed.isConnected && document.activeElement !== ed) tidyEd(ed);
+    });
+});
 function pasteHTML(t) {
   if (clipMem && clipMem.t && clipMem.t === bare(t)) return clipMem.h;
   const u = bibFromURL(t);
@@ -157,59 +212,11 @@ function findVerse(r) {
   }
   return runs;
 }
-function expandVerse() {
-  const ed = editing(),
-    s = getSelection();
-  if (!ed?.matches('.note,.ans') || s.anchorNode.nodeType !== 3)
-    return toast('Type a reference such as Eph 2:10 in a note, then use this shortcut.');
-  const n = s.focusNode,
-    o = s.focusOffset,
-    t = n.data.slice(0, o),
-    m = t.match(
-      /\(?((?:[1-3]\s?)?(?:Song of Songs|S\. ?S\.|[A-Za-z]+)\.?\s?\d{1,3}(?:[:.\s]\s?\d{1,3}(?:\s?[-–]\s?\d{1,3})?)?)\)?\s?$/,
-    ),
-    r = m && looseRefs(m[1].replace(/\u00a0/g, ' '))[0];
-  if (!r) return toast('Type a reference such as Eph 2:10, then use this shortcut.');
-  const k = verseHTML(r) || bibChip(r.r);
-  s.setBaseAndExtent(n, m.index, n, o);
-  document.execCommand('insertHTML', false, k + '&nbsp;');
-  keep(ed);
-}
 function insertDate() {
   const ed = editing();
   if (!ed) return toast('Click in a note first.');
   const d = new Date();
   document.execCommand('insertText', false, `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`);
-}
-
-/* ---------- prayers: lines in your notes that speak to the Lord ---------- */
-const PRAY =
-  /^(?:Thank [Yy]ou,? |(?:O|Oh|Dear|Yes|Amen),? )?(?:Lord(?: Jesus)?|Father|Jesus)\b,?.*\b(?:You|Your|me|us|I|we|my|our|thank|make|may)\b/;
-const vRefSafe = k => (k.startsWith('x:') || k.includes('~') ? vRef(k) : label(k));
-function prayers() {
-  const out = [],
-    put = (h, w) => {
-      const seen = new Set();
-      for (const l of linesFromHTML(h))
-        if (PRAY.test(l.t) && !seen.has(l.t)) {
-          seen.add(l.t);
-          out.push({ ...w, h: l.h, t: l.t });
-        }
-    };
-  for (const id of ORDER) if (S.notes[id]) put(S.notes[id], { m: P.get(id).m.n, go: id, k: label(id) });
-  for (const q of S.questions)
-    if (q.answer)
-      put(q.answer.replace(/<blockquote>.*?<\/blockquote>/gs, ''), { m: q.msg, q: q.id, k: qName(q) });
-  for (const p of S.prayers)
-    out.push({
-      m: p.m,
-      pid: p.id,
-      go: p.key && !p.key.startsWith('x:') ? p.key.split('~')[0] : '',
-      k: p.key ? vRefSafe(p.key) : 'Prayer',
-      h: esc(p.text).replace(/\n/g, '<br>'),
-      t: p.text,
-    });
-  return out.sort((a, b) => a.m - b.m);
 }
 
 /* ---------- dividers you can drag ---------- */

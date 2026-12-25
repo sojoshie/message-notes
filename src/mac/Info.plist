@@ -20,6 +20,10 @@
 	<string>13.0</string>
 	<key>NSFileProviderDomainUsageDescription</key>
 	<string>To keep your notes the same on this Mac and your iPhone, if you turn on syncing.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To record you when you practice speaking. Recordings stay on this Mac.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To write down what you say when you practice speaking. This happens on this Mac, without the internet.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

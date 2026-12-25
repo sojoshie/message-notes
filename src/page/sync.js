@@ -30,6 +30,8 @@ function syFlat(s) {
     put('a/' + q.id, q.answer);
   }
   for (const p of s.prayers) put('prayers/' + p.id, p);
+  for (const [k, w] of Object.entries(s.walk)) put('walk/' + k, w);
+  for (const t of s.talks) put('talks/' + t.id, t);
   return f;
 }
 function syUnflat(e) {
@@ -43,6 +45,8 @@ function syUnflat(e) {
     review: {},
     questions: [],
     prayers: [],
+    walk: {},
+    talks: [],
   };
   for (const [key, [v]] of Object.entries(e)) {
     if (v == null) continue;
@@ -50,7 +54,7 @@ function syUnflat(e) {
       g = key.slice(0, i),
       k = key.slice(i + 1);
     if (g === 'q') s.questions.push({ ...v, id: k, answer: e['a/' + k]?.[0] || '' });
-    else if (g === 'prayers') s.prayers.push(v);
+    else if (g === 'prayers' || g === 'talks') s[g].push(v);
     else if (g === 'review') s.review[k] = { take: v };
     else if (s[g] && !Array.isArray(s[g])) s[g][k] = v;
   }
@@ -99,6 +103,7 @@ function syBoth(key, a, b) {
     return [...new Map([...a, ...b].map(x => [JSON.stringify(x), x])).values()].sort(
       (x, y) => x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : 1),
     );
+  if (g === 'walk') return { ...later, days: [...new Set([...a.days, ...b.days])].sort() };
   if (g === 'q')
     return { ...later, links: [...new Set([...a.links, ...b.links])].sort(), done: a.done || b.done };
   return later;
@@ -174,7 +179,19 @@ const syBusy = () =>
 function syAdopt() {
   // show what arrived, without disturbing where you are
   const n = normalize({ ...syUnflat(sy.mine), today: S.today, ui: S.ui });
-  for (const k of ['notes', 'marks', 'stars', 'keep', 'hide', 'seen', 'review', 'questions', 'prayers'])
+  for (const k of [
+    'notes',
+    'marks',
+    'stars',
+    'keep',
+    'hide',
+    'seen',
+    'review',
+    'questions',
+    'prayers',
+    'walk',
+    'talks',
+  ])
     S[k] = n[k];
   const ed = editing(),
     where =

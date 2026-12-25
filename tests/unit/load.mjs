@@ -13,12 +13,14 @@ export function load(...names) {
     setInterval: nothing,
     document: { addEventListener: nothing, hidden: false },
     addEventListener: nothing,
+    window: {},
   });
   // Small helpers that live in library.js and app.js, which need a real page.
   vm.runInContext(
     `const PHONE = false, native = null, T = 'test';
      const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-     const plain = h => h.replace(/<[^>]+>/g, '');`,
+     const plain = h => h.replace(/<[^>]+>/g, '');
+     const $ = () => ({ addEventListener() {} });`,
     context,
   );
   for (const name of names)

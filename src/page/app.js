@@ -38,6 +38,8 @@ const blank = () => ({
   questions: [],
   review: {},
   prayers: [],
+  walk: {}, // what you chose to practice
+  talks: [], // speaking practice
   keep: {},
   hide: {},
   seen: {},
@@ -134,6 +136,18 @@ function normalize(o) {
   s.prayers.forEach(p => {
     if (p.key && !p.key.startsWith('x:') && blockText(p.key) == null) p.key = '';
   });
+  for (const [k, w] of Object.entries(o.walk || {}))
+    if (/^\w+$/.test(k) && typeof w?.text === 'string')
+      s.walk[k] = {
+        m: D.some(m => m.n === w.m) ? w.m : 1,
+        go: P.has(w.go) ? w.go : '',
+        text: w.text,
+        plan: String(w.plan || ''),
+        days: (Array.isArray(w.days) ? w.days : []).filter(d => /^\d{4}-\d\d-\d\d$/.test(d)),
+        d: String(w.d || ''),
+        end: String(w.end || ''),
+      };
+  if (Array.isArray(o.talks)) s.talks = o.talks.map(talkFrom).filter(Boolean);
   for (const f of ['keep', 'hide']) for (const k of Object.keys(o[f] || {})) s[f][k] = 1;
   for (const [k, d] of Object.entries(o.seen || {})) if (typeof d === 'string') s.seen[k] = d;
   if (o.today && Array.isArray(o.today.keys))
@@ -182,6 +196,7 @@ function save() {
   if (!D.length) return;
   dirty = true;
   corpusStale = true;
+  LN = null;
   status('Saving…');
   syLater();
   clearTimeout(timer);
@@ -261,11 +276,20 @@ function add(l, s, e, k) {
 }
 const CLS = { y: 'hy', g: 'hg', b: 'hb', p: 'hp', U: 'mu', B: 'mb' };
 function paint(key) {
-  // text of a point or verse, with its marks
+  // text of a point or verse, with its marks. References in a point are links
   const t = blockText(key),
     l = S.marks[key] || [],
+    refs = key.includes('~') ? [] : pointRefs(key),
     sup = supsOf(key).map(x => x.slice(0, 2));
-  const pts = [...new Set([0, t.length, ...l.flatMap(x => [x[0], x[1]]), ...sup.flat()])]
+  const pts = [
+    ...new Set([
+      0,
+      t.length,
+      ...l.flatMap(x => [x[0], x[1]]),
+      ...sup.flat(),
+      ...refs.flatMap(x => [x.s, x.e]),
+    ]),
+  ]
     .filter(x => x <= t.length)
     .sort((a, b) => a - b);
   let h = '';
@@ -277,6 +301,8 @@ function paint(key) {
         .join(' ');
     let s = esc(t.slice(a, b));
     if (sup.some(x => x[0] <= a && x[1] >= b)) s = `<sup>${s}</sup>`;
+    const ref = refs.find(x => x.s <= a && x.e >= b);
+    if (ref) s = `<a class="ol" data-r="${esc(ref.r)}">${s}</a>`;
     h += c ? `<span class="${c}">${s}</span>` : s;
   }
   return h;
@@ -347,7 +373,7 @@ function mark(k, keep = true) {
 }
 function pageUndo(back) {
   // from the Edit menu: true when the page undid something itself
-  if ($('#pal').open || $('#dlg').open || $('#pray').open) return false;
+  if ($('#pal').open || $('#dlg').open || $('#pray').open || $('#talk').open) return false;
   const ed = editing();
   if (ed) return undoQuote(ed, back);
   if (
@@ -381,7 +407,7 @@ function setPen(k) {
 }
 function format(k, sticky) {
   const ed = editing();
-  if (ed) {
+  if (ed && !(tray.length && getSelection().isCollapsed)) {
     if (k === 'B') document.execCommand('bold');
     else if (k === 'U') document.execCommand('underline');
     else if (k === 'I') document.execCommand('italic');
@@ -401,7 +427,28 @@ function format(k, sticky) {
   if (!mark(k) && sticky && k !== 'x') setPen(k);
 }
 let lastBox = null;
+function writingSel() {
+  // words selected in the note or answer you are writing
+  const ed = editing(),
+    s = getSelection();
+  return (
+    !PHONE &&
+    !tray.length &&
+    ed?.matches('.note,.ans,.rvt') &&
+    s.rangeCount &&
+    !s.isCollapsed &&
+    ed.contains(s.anchorNode) &&
+    !!s.toString().trim() &&
+    !$('#peek').classList.contains('show')
+  );
+}
 function showFloat() {
+  const mine = writingSel();
+  $('.float').classList.toggle('writing', mine);
+  if (mine) {
+    $('.float').classList.remove('noteonly');
+    return placeFloat();
+  }
   if (qV() && wholeV()) return hideFloat();
   const f = $('.float'),
     l = picked(),
@@ -412,12 +459,20 @@ function showFloat() {
   f.classList.toggle('noteonly', !l.length);
   $('.cntr', f).textContent = tray.length ? `${n} selected` : '';
   $('[data-a=untray]', f).hidden = !tray.length;
-  $('[data-a=quote]', f).textContent = qV() ? 'Quote in answer' : 'Quote in note';
+  $('[data-a=quote]', f).textContent = qV()
+    ? 'Quote in answer'
+    : caretNote()
+      ? 'Quote at cursor'
+      : 'Quote in note';
   $('[data-a=quote]', f).title = keyHint('quote');
   $('[data-a=ask]', f).hidden = !outV();
   $('[data-a=ask]', f).title = keyHint('ask');
   $('[data-a=quote]', f).hidden = S.ui.view === 'index' || (outV() && !l.length);
-  const s = getSelection(),
+  placeFloat();
+}
+function placeFloat() {
+  const f = $('.float'),
+    s = getSelection(),
     r = s.rangeCount && !s.isCollapsed ? s.getRangeAt(0).getBoundingClientRect() : lastBox;
   if (!r) return;
   f.classList.add('show');
@@ -429,6 +484,17 @@ function showFloat() {
       : Math.min(innerHeight - 50, Math.max(60, r.bottom + 8))) + 'px';
 }
 const hideFloat = () => $('.float').classList.remove('show');
+let held = false, // the mouse button is down
+  selDue = 0;
+document.addEventListener('mousedown', () => (held = true), true);
+document.addEventListener('mouseup', () => (held = false), true);
+document.addEventListener('selectionchange', () => {
+  // selecting with the keyboard brings up the same bar
+  clearTimeout(selDue);
+  if (PHONE || !editing() || tray.length) return;
+  if (getSelection().isCollapsed) hideFloat();
+  else if (!held) selDue = setTimeout(() => !held && writingSel() && showFloat(), 200);
+});
 
 /* ---------- outline view ---------- */
 const main = $('main'),
@@ -474,7 +540,7 @@ function drawOutline() {
   const m = D.find(x => x.n === S.ui.msg);
   if (!S.ui.cur || S.ui.cur.split('.')[0] !== String(m.n)) S.ui.cur = String(m.n);
   main.innerHTML =
-    `<div class="msg">${splitter('o', 'Resize outline and notes')}<p class="kick">Message ${m.n}</p><h1>${esc(m.title)}</h1>` +
+    `<div class="msg">${splitter('o', 'Resize outline and notes')}<p class="kick">Message ${m.n}${linkAllBtn()}</p><h1>${esc(m.title)}</h1>` +
     [P.get(String(m.n)), ...m.points].map(row).join('') +
     `<div class="pager">${m.n > 1 ? `<button data-go="${m.n - 1}">← Message ${m.n - 1}</button>` : '<span></span>'}${m.n < D.length ? `<button data-go="${m.n + 1}">Message ${m.n + 1} →</button>` : ''}</div></div>`;
 }
@@ -497,25 +563,50 @@ function focusNote(id) {
   if (!r) return;
   setCur(id);
   if (PHONE) return r.scrollIntoView({ block: 'nearest' });
-  caretEnd($('.note', r));
+  const ed = $('.note', r);
+  caret?.ed === ed ? placeCaret(ed) : caretEnd(ed); // back to where you were in it
   const b = r.getBoundingClientRect(),
     m = main.getBoundingClientRect();
-  if (b.top < m.top + 70 || b.bottom > m.bottom - 90) main.scrollTop += b.top - m.top - m.height * 0.3;
+  if (b.top < m.top + 70 || b.bottom > m.bottom - 90) glide(b.top - m.top - m.height * 0.3);
 }
 function step(d) {
   const ids = $$('.row').map(r => r.dataset.id),
     i = ids.indexOf(S.ui.cur) + d;
   if (ids[i]) focusNote(ids[i]);
 }
+function stepOut(d) {
+  // the arrow keys, when you aren't writing: down through the points, and the verses of any point that shows them
+  const line = $$('.row').flatMap(r => [r.dataset.id, ...$$('.vs [data-vk]', r).map(v => v.dataset.vk)]),
+    k = line[line.indexOf(wholeV() || S.ui.cur) + d];
+  if (!k) return;
+  clearTray();
+  hideFloat();
+  setCur(k.split('~')[0]);
+  const el = k.includes('~') ? $(`[data-vk="${k}"]`) : rowOf(k),
+    b = el.getBoundingClientRect(),
+    m = main.getBoundingClientRect();
+  if (b.top < m.top + 70) glide(b.top - m.top - 90);
+  else if (b.bottom > m.bottom - 60) glide(Math.min(b.bottom - m.bottom + 90, b.top - m.top - 90));
+  if (k.includes('~')) pickVerse(k);
+}
+function dropPicked() {
+  // nothing stays selected in verses that are being hidden
+  clearTray();
+  hideFloat();
+  if (!editing()) getSelection().removeAllRanges();
+}
 function toggleVerses(id, force) {
   const p = P.get(id);
   if (!p.v.length) return;
   (force ?? !open.has(id)) ? open.add(id) : open.delete(id);
+  if (!open.has(id)) dropPicked();
   const r = rowOf(id);
   if (r) {
-    $('.vs', r).innerHTML = verses(p);
-    $('.acts', r).innerHTML = acts(p);
-    fadeIn($$('.vs p', r), -4);
+    slide($('.vs', r), () => {
+      $('.vs', r).innerHTML = verses(p);
+      $('.acts', r).innerHTML = acts(p);
+    });
+    fadeIn($$('.vs p[data-vk]', r), -4);
   }
 }
 function go(id, key) {
@@ -535,31 +626,34 @@ function go(id, key) {
   save();
 }
 function drawNav() {
-  $('nav').innerHTML = D.map(m => {
-    const pre = m.n + '.',
-      qv = S.ui.view === 'questions',
-      ql = qsOf(m.n),
-      on = m.n === S.ui.msg;
-    const c = qv
-      ? ql.length
-        ? `${ql.filter(q => q.done).length}/${ql.length}`
-        : ''
-      : Object.keys(S.notes).filter(k => k === String(m.n) || k.startsWith(pre)).length || '';
-    return (
-      `<button data-go="${m.n}" class="${on ? 'on' : ''}"><span class="n">${m.n}</span><span>${esc(m.title)}</span><span class="cnt" title="${qv ? 'Questions finished' : 'Points with notes'}">${c}</span></button>` +
-      (on && outV()
-        ? '<div class="sub">' +
-          m.points
-            .filter(p => !p.lv)
-            .map(p => {
-              const n = Object.keys(S.notes).filter(k => k === p.id || k.startsWith(p.id + '.')).length;
-              return `<button data-go="${p.id}"><span class="n">${p.l}.</span><span>${esc(p.t)}</span><span class="cnt">${n || ''}</span></button>`;
-            })
-            .join('') +
-          '</div>'
-        : '')
-    );
-  }).join('');
+  const ixv = S.ui.view === 'index';
+  $('nav').innerHTML =
+    (ixv ? ixNav() : '') +
+    D.map(m => {
+      const pre = m.n + '.',
+        qv = S.ui.view === 'questions',
+        ql = qsOf(m.n),
+        on = ixv && ixTab !== 'overview' ? m.n === ixMsg : m.n === S.ui.msg;
+      const c = qv
+        ? ql.length
+          ? `${ql.filter(q => q.done).length}/${ql.length}`
+          : ''
+        : Object.keys(S.notes).filter(k => k === String(m.n) || k.startsWith(pre)).length || '';
+      return (
+        `<button data-go="${m.n}" class="${on ? 'on' : ''}"><span class="n">${m.n}</span><span>${esc(m.title)}</span><span class="cnt" title="${qv ? 'Questions finished' : 'Points with notes'}">${c}</span></button>` +
+        (on && outV()
+          ? '<div class="sub">' +
+            m.points
+              .filter(p => !p.lv)
+              .map(p => {
+                const n = Object.keys(S.notes).filter(k => k === p.id || k.startsWith(p.id + '.')).length;
+                return `<button data-go="${p.id}"><span class="n">${p.l}.</span><span>${esc(p.t)}</span><span class="cnt">${n || ''}</span></button>`;
+              })
+              .join('') +
+            '</div>'
+          : '')
+      );
+    }).join('');
 }
 
 /* ---------- search ---------- */
@@ -577,7 +671,8 @@ const words = s =>
       .match(/[\p{L}\d]+/gu) || []
   )
     .filter(w => !STOP.has(w))
-    .map(stem);
+    .map(stem)
+    .filter(Boolean);
 let corpus, df;
 function buildCorpus() {
   if (corpus && (!corpusStale || at)) return;
@@ -737,10 +832,9 @@ function pickPal(i) {
   $('#pal').close();
   if (r.bib) return openBible(r.bib);
   if (r.tag) {
-    ixTab = 'tags';
     ixTag = r.tag;
-    ixQ = '';
-    setView('index');
+    ixMsg = 0;
+    openIx('tags');
   } else if (r.q) openQ(S.questions.find(q => q.id === r.q));
   else go(r.id, r.key);
 }
@@ -845,7 +939,7 @@ const savedChips = q =>
 function qaHTML(q, i) {
   return `<section class="qa ${q === curQ() ? 'on' : ''}" data-qid="${q.id}"><div class="qh"><span class="qn">${i + 1}.</span><div class="ed qt" contenteditable="plaintext-only" data-ed="text" role="textbox" aria-label="Question ${i + 1}">${esc(q.text)}</div></div>
 <div class="qb"><div class="saves">${savedChips(q)}</div><div class="ed ans" contenteditable="true" spellcheck="true" data-ed="answer" data-ph="Write your answer. Type @ for a verse or point, or / for more." role="textbox" aria-multiline="true" aria-label="Answer to question ${i + 1}">${q.answer}</div>
-<div class="ops"><button data-a="done" aria-pressed="${q.done}">${q.done ? '✓ Finished' : 'Mark finished'}</button><label class="quiet">Move to <select data-mv aria-label="Move question ${i + 1} to another message">${D.map(m => `<option value="${m.n}" ${m.n === q.msg ? 'selected' : ''}>Message ${m.n}</option>`).join('')}</select></label><button class="quiet" data-a="delq">Delete</button></div></div></section>`;
+<div class="ops"><button data-a="done" aria-pressed="${q.done}">${q.done ? '✓ Finished' : 'Mark finished'}</button><button data-a="talkq" title="Answer it out loud in 60 seconds">Practice aloud</button><label class="quiet">Move to <select data-mv aria-label="Move question ${i + 1} to another message">${D.map(m => `<option value="${m.n}" ${m.n === q.msg ? 'selected' : ''}>Message ${m.n}</option>`).join('')}</select></label><button class="quiet" data-a="delq">Delete</button></div></div></section>`;
 }
 const qTally = () => {
   const l = qsOf(),
@@ -859,7 +953,7 @@ function drawQuestions() {
   main.innerHTML =
     `<div class="qv ${G.wide ? 'wide' : ''}"><div class="ws">${wideBtn()}<p class="kick quiet">Message ${m.n} study questions</p><h1>${esc(m.title)}</h1>` +
     (l.length
-      ? `<div class="bar qbar"><span class="quiet" id="tally">${qTally()}</span><button data-a="paste">Add questions</button><button data-a="copyall">Copy answers</button></div>${l.map(qaHTML).join('')}`
+      ? `<div class="bar qbar"><span class="quiet" id="tally">${qTally()}</span><button data-a="paste">Add questions</button><button data-a="copyall">Copy answers</button>${linkAllBtn()}</div>${l.map(qaHTML).join('')}`
       : `<div class="empty"><p>Paste this message’s questions and answer them here, with the outline and your notes alongside to link or quote.</p><p>You can also paste the questions for every message at once. Lines such as “Message 3” sort them into place.</p><p><button class="primary" data-a="paste">Add questions</button></p></div>`) +
     `</div>${splitter('q', 'Resize questions and outline')}<aside class="src" aria-label="Outline and notes to use in your answers"><div class="srch"><div class="bar"><button data-src="msg" aria-pressed="${srcTab === 'msg'}">This message</button><button data-src="sug" aria-pressed="${srcTab === 'sug'}">Suggested</button><label><input type="checkbox" id="om" ${onlyMine ? 'checked' : ''}>Only my notes and marks</label><button class="srcdone primary" data-a="wide">Done</button></div><input id="fq" type="search" placeholder="Search all messages" value="${esc(findQ)}" aria-label="Search all messages"></div><div id="srcl"></div></aside></div>`;
   drawSrc();
@@ -871,7 +965,7 @@ function srcVerses(id = srcSel) {
   const r = id && spOf(id);
   if (!r) return toast('Choose a point on the right first.');
   if (!P.get(id).v.length) return toast(`${label(id)} has no verses.`);
-  srcOpen.has(id) ? srcOpen.delete(id) : srcOpen.add(id);
+  srcOpen.has(id) ? (srcOpen.delete(id), dropPicked()) : srcOpen.add(id);
   r.outerHTML = srcRow(id);
   selSrc(id, true);
   markUsed();
@@ -883,7 +977,7 @@ function srcRow(id) {
     n = p.v.length,
     op = srcOpen.has(id),
     flat = findQ.trim() || srcTab === 'sug' || onlyMine;
-  return `<div class="sp ${flat ? '' : 'lv' + p.lv} ${id === srcSel ? 'sel' : ''}" data-id="${id}"><div><b class="sl">${esc(here ? path(id) || 'General' : label(id))}</b> <span class="so" data-key="${id}">${paint(id)}</span></div>${S.notes[id] ? `<div class="mine" data-note="${id}">${S.notes[id]}</div>` : ''}
+  return `<div class="sp ${flat ? '' : 'lv' + p.lv} ${id === srcSel ? 'sel' : ''}" data-id="${id}"><div><b class="sl">${esc(here ? path(id) || 'General' : label(id))}</b> <span class="so" data-key="${id}">${paint(id)}</span>${srcTab === 'sug' && !findQ.trim() && WHY.get(id)?.length ? `<span class="why">Both mention ${esc(WHY.get(id).join(', '))}</span>` : ''}</div>${S.notes[id] ? `<div class="mine" data-note="${id}">${S.notes[id]}</div>` : ''}
 <div class="ops"><span class="ql">Add to answer:</span>${S.notes[id] ? `<button data-a="iboth" title="Copies the outline point and your note into the answer">Outline point + my note ${kb('quote')}</button>` : ''}<button data-a="iquote" title="Copies the outline’s words into the answer">Outline point ${kb(S.notes[id] ? 'qpoint' : 'quote')}</button>${S.notes[id] ? `<button data-a="inote" title="Copies your note into the answer">My note ${kb('qnote')}</button>` : ''}${markPicks(id).length ? '<button data-a="imarks" title="Copies only the words you highlighted, underlined or bolded">Marked words</button>' : ''}<button data-a="ilink" title="Adds a short link to this point, without its words">Link only</button><span class="qs"></span>${n ? `<button data-a="sverses" aria-expanded="${op}">${op ? 'Hide' : 'Show'} ${n} verse${n > 1 ? 's' : ''} ${kb('verses')}</button>` : ''}<button data-a="peekopen">Open in outline</button><span class="usedt">In this answer</span></div>
 ${op ? `<div class="sv2">${p.v.map(([r], i) => `<p data-vk="${id}~${i}"><b>${esc(r)}</b> <span data-key="${id}~${i}">${paint(id + '~' + i)}</span> ${bibBtn(r)}<span class="va"><button data-a="iverse" data-k="${id}~${i}">Add verse to answer ${kb('quote')}</button><button data-a="iref" data-k="${id}~${i}">Reference only</button></span></p>`).join('')}</div>` : ''}</div>`;
 }
@@ -897,14 +991,10 @@ function drawSrc() {
     const r = [...new Set(search(f, true).map(x => x.id))];
     ids = [...r.filter(i => P.get(i).m === m), ...r.filter(i => P.get(i).m !== m)];
   } else if (srcTab === 'sug') {
-    ids = q
-      ? rank(q.text, 60, onlyMine)
-          .map(x => ({ id: x.id, s: x.s * (P.get(x.id).m === m ? 2 : 1) }))
-          .sort((a, b) => b.s - a.s)
-          .slice(0, 20)
-          .map(x => x.id)
-      : [];
-    if (!q) none = 'Add a question to see related points.';
+    ids = q ? suggest(q, onlyMine).map(x => x.id) : [];
+    none = q
+      ? 'No point is close enough to this question. Try searching above.'
+      : 'Add a question to see related points.';
   } else ids = [String(m.n), ...m.points.map(p => p.id)];
   if (onlyMine) {
     ids = ids.filter(touched);
@@ -915,8 +1005,16 @@ function drawSrc() {
   $$('[data-src]').forEach(b => b.setAttribute('aria-pressed', !f && b.dataset.src === srcTab));
   $('#srcl').innerHTML =
     (!f && srcTab === 'sug' && q
-      ? `<p class="quiet sfor">For question ${qsOf().indexOf(q) + 1}, by matching words</p>`
-      : '') + (ids.map(srcRow).join('') || `<p class="empty">${none}</p>`);
+      ? `<p class="quiet sfor">For question ${qsOf().indexOf(q) + 1}, closest first</p>`
+      : '') +
+    (ids
+      .map(
+        (id, i) =>
+          (srcTab === 'sug' && !f && P.get(id).m !== m && (!i || P.get(ids[i - 1]).m === m)
+            ? '<p class="quiet sfor">From other messages</p>'
+            : '') + srcRow(id),
+      )
+      .join('') || `<p class="empty">${none}</p>`);
   markUsed();
 }
 function setQ(id) {
@@ -1026,15 +1124,10 @@ function linkDialog(id, src) {
   };
   d.showModal();
 }
-function peek(a) {
-  // read a linked point without leaving the page
-  const key = a.dataset.ref,
-    [id, i] = key.split('~'),
-    el = $('#peek'),
-    ans = S.ui.view === 'questions' && !a.closest('.src');
-  el.innerHTML = `<div data-id="${id}"><b class="sl">${esc(srcLabel(key))}</b><div class="so">${paint(key)}</div>${i == null && S.notes[id] ? `<div class="mine" data-note="${id}">${S.notes[id]}</div>` : ''}<div class="ops"><button data-a="peekopen" data-k="${key}">Open in outline</button>${i == null ? '' : `<button data-a="bible" data-r="${esc((refsIn(a.textContent)[0]?.r || refOf(key)).replace(/^cf\. /, ''))}">Read online ↗</button>`}${ans ? `<button data-a="${i == null ? 'iquote' : 'iverse'}" data-k="${key}">Add ${i == null ? 'outline point' : 'verse'} to answer</button>${i == null && S.notes[id] ? '<button data-a="inote">Add my note</button>' : ''}` : ''}</div></div>`;
-  const q = ans && a.closest('.qa');
-  if (q) setQ(q.dataset.qid);
+function peekShow(a, html) {
+  const el = $('#peek');
+  el.innerHTML = html;
+  hideFloat();
   el.classList.add('show');
   const r = a.getBoundingClientRect();
   el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, r.left)) + 'px';
@@ -1042,6 +1135,30 @@ function peek(a) {
     (r.bottom + el.offsetHeight + 12 < innerHeight
       ? r.bottom + 6
       : Math.max(52, r.top - el.offsetHeight - 6)) + 'px';
+}
+let peeked = null;
+function peek(a) {
+  // read a linked point without leaving the page
+  const key = a.dataset.ref,
+    [id, i] = key.split('~'),
+    ans = S.ui.view === 'questions' && !a.closest('.src'),
+    fill = i != null && a.closest('.note,.ans') && !filled(a);
+  peeked = a;
+  const html = `<div data-id="${id}"><b class="sl">${esc(srcLabel(key))}</b><div class="so">${paint(key)}</div>${i == null && S.notes[id] ? `<div class="mine" data-note="${id}">${S.notes[id]}</div>` : ''}<div class="ops">${fill ? `<button data-a="fillchip">Put the words here ${kb('verse')}</button>` : ''}<button data-a="peekopen" data-k="${key}">Open in outline</button>${i == null ? '' : `<button data-a="bible" data-r="${esc((refsIn(a.textContent)[0]?.r || refOf(key)).replace(/^cf\. /, ''))}">Read online ↗</button>`}${ans ? `<button data-a="${i == null ? 'iquote' : 'iverse'}" data-k="${key}">Add ${i == null ? 'outline point' : 'verse'} to answer</button>${i == null && S.notes[id] ? '<button data-a="inote">Add my note</button>' : ''}` : ''}</div></div>`;
+  const q = ans && a.closest('.qa');
+  if (q) setQ(q.dataset.qid);
+  peekShow(a, html);
+}
+function selectChip(a) {
+  // a clicked link is selected too, so ⌘X, ⌘C and Delete work on it
+  const ed = a.closest('[contenteditable="true"]');
+  if (!ed || PHONE) return;
+  ed.focus({ preventScroll: true });
+  const r = document.createRange(),
+    s = getSelection();
+  r.selectNode(a);
+  s.removeAllRanges();
+  s.addRange(r);
 }
 const hidePeek = () => $('#peek').classList.remove('show');
 async function copyAnswers() {
@@ -1095,11 +1212,7 @@ function card(id, ops, clampO = true) {
 }
 
 /* ---------- index ---------- */
-let ixTab = 'overview',
-  ixQ = '',
-  ixTag = '',
-  ixCol = '',
-  SCR;
+let SCR;
 function scripture() {
   if (SCR) return SCR;
   const by = new Map();
@@ -1163,106 +1276,10 @@ function withMine() {
     (a, b) => BOOKS.indexOf(a.book) - BOOKS.indexOf(b.book) || a.c - b.c || a.v - b.v,
   );
 }
-function drawIndex() {
-  main.innerHTML = `<div class="ix"><div class="bar">${[
-    ['overview', 'Overview'],
-    ['prayers', 'Prayers'],
-    ['scripture', 'Scripture'],
-    ['notes', 'Notes'],
-    ['tags', 'Tags'],
-    ['highlights', 'Marks'],
-    ['stars', 'Starred'],
-  ]
-    .map(([k, n]) => `<button data-ix="${k}" aria-pressed="${ixTab === k}">${n}</button>`)
-    .join(
-      '',
-    )}<input id="ixq" ${ixTab === 'overview' ? 'hidden' : ''} type="search" placeholder="${ixTab === 'scripture' ? 'Filter, such as Eph. 1' : 'Filter'}" value="${esc(ixQ)}" aria-label="Filter index"></div><div id="ixb"></div></div>`;
-  drawIx();
-}
-function drawIx() {
-  const q = ixQ.toLowerCase().trim();
-  let h = '';
-  const group = (ids, f) =>
-    D.map(m => {
-      const l = ids.filter(i => i.split('.')[0] === String(m.n));
-      return l.length ? `<h2>${m.n}. ${esc(m.title)}</h2>` + l.map(f).join('') : '';
-    }).join('');
-  const hit = id => !q || (P.get(id).t + ' ' + plain(S.notes[id] || '')).toLowerCase().includes(q);
-  if (ixTab === 'overview') h = overview();
-  else if (ixTab === 'notes') {
-    const ids = ORDER.filter(noted);
-    h =
-      group(ids.filter(hit), i => card(i)) ||
-      `<p class="empty">${ids.length ? 'No notes match.' : 'Notes you write on any point are collected here.'}</p>`;
-  } else if (ixTab === 'tags') h = tagsView(q);
-  else if (ixTab === 'stars')
-    h =
-      group(
-        ORDER.filter(i => S.stars[i] && hit(i)),
-        i => card(i),
-      ) || '<p class="empty">No starred points to show. Star a point in the outline to keep it here.</p>';
-  else if (ixTab === 'prayers') {
-    const l = prayers().filter(p => !q || p.t.toLowerCase().includes(q));
-    h =
-      D.map(m => {
-        const x = l.filter(p => p.m === m.n);
-        return x.length ? `<h2>${m.n}. ${esc(m.title)}</h2>` + x.map(prayerRow).join('') : '';
-      }).join('') ||
-      '<p class="empty">Lines in your notes that begin with “Lord” are collected here, along with prayers you write in Overview.</p>';
-  } else if (ixTab === 'highlights') {
-    const keys = ORDER.flatMap(id => [id, ...P.get(id).v.map((_, i) => id + '~' + i)]).filter(
-      k => S.marks[k],
-    );
-    const by = new Map();
-    for (const k of keys)
-      for (const x of [...S.marks[k]].sort((a, b) => a[0] - b[0])) {
-        const t = blockText(k).slice(x[0], x[1]);
-        if ((ixCol ? x[2] === ixCol : true) && (!q || t.toLowerCase().includes(q))) {
-          const id = k.split('~')[0];
-          if (!by.has(id)) by.set(id, []);
-          by.get(id).push(
-            `<div><span class="${CLS[x[2]]}">${esc(t)}</span>${k.includes('~') ? ` <span class="quiet">${esc(P.get(id).v[k.split('~')[1]][0])}</span>` : ''}</div>`,
-          );
-        }
-      }
-    h =
-      `<div class="bar"><button data-col="" aria-pressed="${!ixCol}">All</button>${Object.keys(CNAME)
-        .map(
-          c =>
-            `<button data-col="${c}" aria-pressed="${c === ixCol}"><span class="h${c}">${CNAME[c]}</span></button>`,
-        )
-        .join(
-          '',
-        )}<button data-col="U" aria-pressed="${ixCol === 'U'}">Underlined</button><button data-col="B" aria-pressed="${ixCol === 'B'}">Bold</button></div>` +
-      (group(
-        [...by.keys()],
-        id =>
-          `<div class="card"><button class="loc" data-go="${id}">${esc(label(id))}</button><div class="o" style="color:inherit">${by.get(id).join('')}</div></div>`,
-      ) || '<p class="empty">No marks to show. Select outline text and choose a color.</p>');
-  } else {
-    const lr = looseRefs(q),
-      ns = lr.length ? lr.map(r => normRef(r.r)) : [normRef(q)];
-    let book = '',
-      c = 0;
-    for (const s of withMine()) {
-      if (q && !ns.some(n => normRef(s.r).startsWith(n))) continue;
-      if (s.book !== book) {
-        book = s.book;
-        h += `<h2>${esc(book)}</h2>`;
-      }
-      c++;
-      h += `<div class="sref"><span><b>${esc(s.r)}</b>${bibBtn(s.r)}</span><div>${q && s.key ? `<div class="vline">${paint(s.key)}</div>` : ''}${s.at.map(([id, i]) => `<button data-go="${id}" data-k="${id}~${i}" class="${noted(id) ? 'noted' : ''}" title="${noted(id) ? 'You have notes here' : ''}">${esc(label(id))}</button>`).join('')}${s.mine.map(w => `<button class="noted" ${w.q ? `data-oq="${w.go}"` : `data-go="${w.go}"`}>${esc(w.t)}</button>`).join('')}</div></div>`;
-    }
-    h =
-      `<p class="quiet">${c} passages, with every point that cites them. Bold means your own notes or answers.</p>` +
-      h;
-  }
-  $('#ixb').innerHTML = h;
-}
-
 /* ---------- drawing ---------- */
 let shown = ''; // a short fade when the page changes, never while the window is hidden, so text can't get stuck out of sight
-const calm = matchMedia('(prefers-reduced-motion: reduce)'),
+const EASE = 'cubic-bezier(0.22, 0.8, 0.3, 1)',
+  calm = matchMedia('(prefers-reduced-motion: reduce)'),
   fadeIn = (l, y = 0) => {
     if (!document.hidden && !calm.matches)
       l.forEach(x =>
@@ -1271,10 +1288,40 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)'),
             { opacity: 0, transform: y ? `translateY(${y}px)` : 'none' },
             { opacity: 1, transform: 'none' },
           ],
-          { duration: 150, easing: 'ease-out' },
+          { duration: 210, easing: EASE },
         ),
       );
   };
+const glide = top =>
+  main.scrollBy({
+    top,
+    behavior: calm.matches || document.hidden || !document.hasFocus() ? 'auto' : 'smooth',
+  });
+function slide(el, change) {
+  // opens or closes a part of the page: what comes after it moves smoothly instead of jumping
+  const h = el.offsetHeight,
+    was = el.innerHTML;
+  change();
+  const now = el.offsetHeight;
+  if (document.hidden || calm.matches || h === now) return;
+  let gone;
+  if (now < h) {
+    gone = document.createElement('div');
+    gone.className = 'gone';
+    gone.inert = true;
+    gone.innerHTML = was.replace(/ data-(?:vk|key)="[^"]*"/g, '');
+    el.append(gone);
+    gone.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 130, fill: 'forwards' });
+  }
+  el.style.overflow = 'hidden';
+  el.animate([{ height: h + 'px' }, { height: now + 'px' }], {
+    duration: Math.min(280, 150 + Math.abs(now - h) * 0.3),
+    easing: EASE,
+  }).onfinish = () => {
+    el.style.overflow = '';
+    gone?.remove();
+  };
+}
 const still = () => document.documentElement.classList.toggle('still', document.hidden);
 still();
 document.addEventListener('visibilitychange', still);
@@ -1294,11 +1341,13 @@ function applyUI() {
   document.documentElement.style.setProperty('--fs', S.ui.fs + 'px');
   sendMenu();
   document.body.classList.toggle('below', S.ui.layout === 'below' || innerWidth < 860);
-  document.body.classList.toggle('nonav', S.ui.nonav || (S.ui.view === 'index' && ixTab !== 'overview'));
+  document.body.classList.toggle('nonav', S.ui.nonav);
+  document.body.dataset.view = S.ui.view;
   $$('.tabs [data-view]').forEach(b => b.setAttribute('aria-selected', b.dataset.view === S.ui.view));
-  $('#mlayout').textContent =
-    S.ui.layout === 'below' ? 'Put notes beside the outline' : 'Put notes below each point';
-  $('#mtheme').textContent = S.ui.theme === 'dark' ? 'Light screen' : 'Dark screen';
+  $$('.tools [data-f],.float [data-f]').forEach(b => {
+    const k = b.dataset.f;
+    b.title = `${ACTS[k][0]} (${keyHint(k)})${CNAME[k] && b.closest('.tools') ? '. With nothing selected, picks up the highlighter' : ''}`;
+  });
 }
 function draw() {
   atClose();
@@ -1364,6 +1413,9 @@ function markdown() {
       if (S.notes[i]) o += '\n' + md(S.notes[i]) + '\n';
     }
   }
+  const wk = Object.values(S.walk);
+  if (wk.length)
+    o += `\n## Daily walk\n${wk.map(w => `\n- ${w.text}${w.plan ? ` (${w.plan})` : ''}, ${many(w.days.length, 'day')}${w.end ? ', finished' : ''}`).join('')}\n`;
   const rl = D.filter(m => S.review[m.n]?.take || prayersOf(m.n).length);
   if (rl.length) {
     o += '\n## Review\n';
@@ -1392,8 +1444,7 @@ function markdown() {
   }
   return o;
 }
-const stamp = () => {
-  const d = new Date();
+const stamp = (d = new Date()) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 async function saveFile(name, text) {
@@ -1467,8 +1518,13 @@ document.addEventListener('click', e => {
   const t = e.target,
     b = t.closest('button,a.ref');
   if ((MAC ? e.metaKey : e.ctrlKey) && !b && t.closest('main')) return;
-  if (!t.closest('#peek,a.ref')) hidePeek();
-  if (!t.closest('.menu,#mbtn')) $('.menu').classList.remove('show');
+  if (!t.closest('#peek,a.ref,a.ol')) hidePeek();
+  if (!t.closest('.menu,#mbtn')) showMenu(false);
+  const ol = t.closest('a.ol');
+  if (ol && getSelection().isCollapsed && !pen) {
+    if (outV() && ol.closest('.row')) setCur(ol.closest('.row').dataset.id);
+    return peekRef(ol);
+  }
   {
     const sp = t.closest('#srcl .sp');
     if (sp) selSrc(sp.dataset.id);
@@ -1490,6 +1546,7 @@ document.addEventListener('click', e => {
   }
   if (b.matches('a.ref')) {
     e.preventDefault();
+    selectChip(b);
     return b.dataset.bib ? openBible(b.dataset.bib) : peek(b);
   }
   if (b.dataset.src) {
@@ -1509,6 +1566,13 @@ document.addEventListener('click', e => {
   if (b.dataset.go) {
     document.body.classList.remove('shownav');
     const id = b.dataset.go;
+    if (S.ui.view === 'index' && ixTab !== 'overview' && b.closest('nav')) {
+      ixMsg = S.ui.msg = +id;
+      drawNav();
+      drawIndex();
+      main.scrollTop = 0;
+      return save();
+    }
     if (S.ui.view !== 'outline' && b.closest('nav')) {
       allV = false;
       S.ui.msg = +id;
@@ -1519,15 +1583,7 @@ document.addEventListener('click', e => {
     return go(id, b.dataset.k);
   }
   if (b.dataset.oq) return openQ(S.questions.find(x => x.id === b.dataset.oq));
-  if (b.dataset.ix) {
-    ixTab = b.dataset.ix;
-    ixQ = '';
-    applyUI();
-    drawNav();
-    drawIndex();
-    main.scrollTop = 0;
-    return;
-  }
+  if (S.ui.view === 'index' && ixClick(b)) return;
   if (b.dataset.tag != null) {
     ixTag = ixTag === b.dataset.tag ? '' : b.dataset.tag;
     return drawIx();
@@ -1571,6 +1627,16 @@ document.addEventListener('click', e => {
       return insertAnswer(quoteNote(id));
     case 'bible':
       return openBible(b.dataset.r);
+    case 'fillchip':
+      hidePeek();
+      if (peeked?.isConnected) fillChip(peeked);
+      return;
+    case 'refquote':
+      return addRef(b.dataset.r, true);
+    case 'refadd':
+      return addRef(b.dataset.r, false);
+    case 'linkall':
+      return linkMessage();
     case 'iref':
       return insertAnswer(chip(b.dataset.k));
     case 'iverse':
@@ -1587,6 +1653,10 @@ document.addEventListener('click', e => {
       return pray(cardsOf(S.ui.msg), 'Message ' + S.ui.msg);
     case 'today':
       return pray(todays(), 'Today’s portion');
+    case 'talkmsg':
+      return talkOn({ kind: 'message', m: S.ui.msg });
+    case 'talkq':
+      return talkOn({ kind: 'question', m: q.msg, q: q.id });
     case 'ovstep': {
       const m = D[D.findIndex(x => x.n === S.ui.msg) + +b.dataset.d];
       if (m) ovGo(m.n);
@@ -1673,6 +1743,7 @@ document.addEventListener('click', e => {
     case 'find':
       return palette();
     case 'nav':
+      navPeek(false);
       if (innerWidth <= 1000) document.body.classList.toggle('shownav');
       else {
         S.ui.nonav = !S.ui.nonav;
@@ -1681,10 +1752,10 @@ document.addEventListener('click', e => {
       }
       return;
     case 'menu':
-      return $('.menu').classList.toggle('show');
+      return showMenu();
   }
   if (b.dataset.m) {
-    $('.menu').classList.remove('show');
+    showMenu(false);
     return DOES[b.dataset.m]?.();
   }
 });
@@ -1726,7 +1797,9 @@ document.addEventListener('mousedown', e => {
 document.addEventListener('mouseup', e => {
   if (e.target.closest?.('.float,.tools,dialog,.menu')) return;
   const add =
-    (MAC ? e.metaKey : e.ctrlKey) && e.target.closest?.('main') && !e.target.closest('button,a.ref');
+    (MAC ? e.metaKey : e.ctrlKey) &&
+    e.target.closest?.('main') &&
+    !e.target.closest('button,a.ref,[contenteditable]'); // ⌘ held early for ⌘B must not take the words away from a note
   setTimeout(() => {
     const l = selectedNow();
     if (add) {
@@ -1828,13 +1901,15 @@ main.addEventListener('input', e => {
       document.execCommand('insertText', false, '→');
     }
   } // -> becomes an arrow
+  hideFloat();
   keep(t);
   atInput(e, t);
+  if (/\d/.test(e.data || '0')) linkAllSoon();
 });
 main.addEventListener('submit', e => {
   if (!e.target.matches('.prf')) return;
   e.preventDefault();
-  addPrayer($('input', e.target).value, S.ui.msg);
+  addPrayer($('input', e.target).value, (ixTab !== 'overview' && ixMsg) || S.ui.msg);
   drawIx();
   $('.prf input').focus();
 });
@@ -1897,7 +1972,7 @@ document.addEventListener('keydown', e => {
     ixQ = '';
     return drawIx();
   }
-  if ($('#dlg').open || $('#pray').open) return;
+  if ($('#dlg').open || $('#pray').open || $('#talk').open) return;
   if (cmd && k === 'x' && !e.shiftKey && !e.altKey && D.length && cutKey(e)) return;
   const act = actFor(canon(combo(e)));
   if (act && !D.length && !['lib', 'dark'].includes(act)) return stop();
@@ -1923,12 +1998,55 @@ document.addEventListener('keydown', e => {
     return undoMark();
   }
   if (e.key === 'Escape') {
+    const first = pen || tray.length || $('.menu.show,.float.show,#peek.show');
     if (pen) setPen(pen);
     clearTray();
-    $('.menu').classList.remove('show');
+    showMenu(false);
+    navPeek(false);
     hideFloat();
     hidePeek();
+    if (ed && !first) {
+      // done writing
+      stop();
+      if (caret) caret.left = true;
+      ed.blur();
+      getSelection().removeAllRanges();
+    }
     return;
+  }
+  const free = !cmd && !e.ctrlKey && !e.altKey && !e.shiftKey;
+  if (free && $('.menu.show') && /^Arrow(Up|Down)$/.test(e.key)) {
+    stop();
+    return menuKey(e.key === 'ArrowDown' ? 1 : -1);
+  }
+  if (free && !ed && D.length && !document.activeElement.matches('input,textarea,select,.split')) {
+    const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (d && (out || qV())) {
+      stop();
+      return out ? stepOut(d) : stepSrc(d);
+    }
+    if (out && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+      const on = e.key === 'ArrowRight';
+      stop();
+      if (open.has(S.ui.cur) !== on) toggleVerses(S.ui.cur, on);
+      return;
+    }
+    if (e.key === 'Enter' && !document.activeElement.matches('button,a')) {
+      stop();
+      if (qV()) return quoteSel();
+      clearTray();
+      hideFloat();
+      return focusNote(S.ui.cur);
+    }
+  }
+  if (free && ed?.matches('.note') && /^Arrow(Up|Down)$/.test(e.key) && getSelection().isCollapsed) {
+    // past the first or last line of a note, the arrows go on to the next one
+    const s = getSelection(),
+      [n, o] = [s.anchorNode, s.anchorOffset];
+    setTimeout(() => {
+      if (editing() === ed && s.anchorNode === n && s.anchorOffset === o)
+        step(e.key === 'ArrowDown' ? 1 : -1);
+    });
   }
   if (ed && !ed.matches('.qt')) {
     const s = getSelection(),
@@ -2001,6 +2119,7 @@ $$('dialog').forEach(d =>
   d.addEventListener('mousedown', e => {
     if (e.target === d) {
       const r = d.getBoundingClientRect();
+      if (d.matches('#pray,#talk')) return;
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close();
     }
   }),

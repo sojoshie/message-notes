@@ -23,7 +23,11 @@ tests/      unit (Node), app (drives the real app), phone (stand-in for Scriptab
 | `outline-pdf.js` | Turns the words of a PDF into messages, points and verses |
 | `typed-notes.js` | Places notes typed elsewhere onto the right points |
 | `bible.js` | Book names, loose references, links to the Recovery Version |
-| `quotes.js`, `references.js` | Selecting, quoting and finding verses; the Review tab |
+| `links.js` | References written in notes and the outline: linking them, and filling in the verse |
+| `finds.js` | Recognizing a prayer, a question, something to practice or a ministry book, from the words alone |
+| `quotes.js`, `references.js` | Selecting and quoting; suggested points for a question |
+| `extras.js` | Cutting, tidying notes, and dividers you can drag |
+| `review.js`, `pray.js`, `speak.js` | The Review tab, praying, and speaking practice |
 | `mentions.js` | The list that opens for `@`, `#` and `/` |
 | `menu.js` | What goes in the Mac menu bar |
 | `sync.js` | Merging notes from two devices |
@@ -35,6 +39,9 @@ their position: `6.I.B.2~0`.
 ## Talking to the Mac
 
 The page sends messages such as `{ op: 'save', json }` and gets a promise back. `main.swift` answers a fixed list of them.
+`talk.swift` records speaking practice into the training's `Recordings` folder and writes down the words with the speech
+recognition in macOS. It only uses recognition that runs on the Mac; without it, there is only the recording.
+
 Before replacing a file, the app checks that the new one is readable, and it keeps regular backups.
 
 ## Syncing
