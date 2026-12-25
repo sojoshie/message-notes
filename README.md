@@ -81,4 +81,6 @@ Message Notes is an independent project. It is not affiliated with or endorsed b
 
 ## License
 
-[MIT](LICENSE). The sample outline was written for this project, and its verses are from the King James Version.
+[MIT](LICENSE). The app is made for the Recovery Version: verses come from your own outline, and links open the
+[Recovery Version online](https://text.recoveryversion.bible/). Only the made-up sample outline quotes the King James
+Version, because the Recovery Version is under copyright and can't be given away under an open source license.

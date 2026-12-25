@@ -2,6 +2,12 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.5.1 (2026-12-24)
+
+### Fixed
+- iPhone: after closing your notes, they couldn't be opened again until Scriptable was closed too. The script now always ends.
+- iPhone: if iOS drops the page while you are in another app, it is loaded again.
+
 ## 1.5.0 (2026-12-24)
 
 First public release.

@@ -81,7 +81,9 @@ let pr: @convention(block) (JSValue) -> Void = { cb in
     }
 }
 def("_present", pr)
+var closed = false
 let ev: @convention(block) (String, Bool, JSValue, JSValue) -> Void = { s, cb, ok, no in
+    if closed && env["FROZEN"] != nil { return }  // iOS can stop a page the moment it is closed: it never answers
     if cb {
         web.callAsyncJavaScript("return await new Promise(completion => { \(s) })", arguments: [:], in: nil, in: .page)
         { r in
@@ -106,10 +108,11 @@ js.evaluateScript(
     """
     const FM = root => ({ documentsDirectory: () => root, joinPath: (a, b) => a + '/' + b, fileExists: _ex, readString: p => { const s = _rd(p); if (s == null) throw Error('cannot read'); return s; }, writeString: (p, s) => { if (!_wr(p, s)) throw Error('cannot write ' + p); }, createDirectory: p => _mk(p), listContents: _ls, downloadFileFromiCloud: async p => { if (!_ex(p)) throw Error('no such file'); } });
     const FileManager = { local: () => FM(\(roots[0])), iCloud: () => { if (\(env["OFFLINE"] == nil ? "false" : "true")) throw Error('off'); return FM(\(roots[1])); } };
-    const Timer = { schedule: (ms, r, cb) => _timer(ms, cb) }, UUID = { string: () => 'AB12CD34-0000' }, Script = { complete: () => _say('script finished') }, Safari = { open: u => _say('OPEN ' + u) }, Pasteboard = { copyString: s => _say('COPY ' + s.slice(0, 40)) };
+    const timers = new Set(), Timer = { schedule: (ms, r, cb) => { const t = { invalidate: () => timers.delete(t) }; timers.add(t); _timer(ms, () => timers.delete(t) && cb()); return t; } }, UUID = { string: () => 'AB12CD34-0000' }, Script = { complete: () => _say('script finished, timers left: ' + timers.size + ', questions left: ' + asking) }, Safari = { open: u => _say('OPEN ' + u) }, Pasteboard = { copyString: s => _say('COPY ' + s.slice(0, 40)) };
+    let asking = 0;
     const config = { runsInWidget: \(env["WIDGET"] == nil ? "false" : "true") }, Font = { boldSystemFont: n => n, systemFont: n => n }, URLScheme = { forRunningScript: () => 'scriptable:///run/x' }; Script.setWidget = w => _say('WIDGET ' + w.t.join(' / ') + ' -> ' + w.url); class ListWidget { constructor() { this.t = []; } addText(t) { this.t.push(t); return {}; } }
     class Alert { addAction() {} async presentAlert() { _say('ALERT ' + this.message); } }
-    class WebView { loadHTML(h) { return new Promise(r => _load(h, r)); } evaluateJavaScript(s, cb) { return new Promise((ok, no) => _eval(s, !!cb, ok, no)); } present() { return new Promise(r => _present(r)); } }
+    class WebView { loadHTML(h) { return new Promise(r => _load(h, r)); } evaluateJavaScript(s, cb) { asking++; return new Promise((ok, no) => _eval(s, !!cb, ok, no)).finally(() => asking--); } present() { return new Promise(r => _present(r)); } }
     """)
 let script = try! String(contentsOfFile: env["SCRIPT"]!, encoding: .utf8)
 js.evaluateScript("(async () => { \(script)\n })().catch(e => _say('FAILED ' + e))")
@@ -124,8 +127,9 @@ DispatchQueue.main.asyncAfter(deadline: .now() + Double(env["TEST_WAIT"] ?? "1.5
             {
                 try? p.write(to: URL(fileURLWithPath: env["TEST_PNG"]!))
             }
+            closed = true
             dismiss?.call(withArguments: [])
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { exit(0) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(env["AFTER"] ?? "1.2")!) { exit(0) }
         }
     }
 }

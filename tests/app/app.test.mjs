@@ -130,3 +130,20 @@ test('a phone widget opens the notes instead of staying blank', options, async (
   await mac(dir, `${turnOn} return JSON.stringify(1);`);
   assert.match(await phone(dir, 'return 1', { WIDGET: '1' }), /WIDGET Message Notes/);
 });
+
+// Scriptable runs one script at a time, so one that never finishes keeps the notes from opening again.
+test('closing the phone page ends the script, so it can be opened again', options, async () => {
+  const dir = newDevice();
+  await mac(dir, `${turnOn} return JSON.stringify(1);`);
+  const type = text => `S.notes['1.I'] = ${JSON.stringify(text)}; save(); return 1`;
+  assert.match(await phone(dir, type('first')), /script finished, timers left: 0, questions left: 0/);
+  assert.equal(notesOn(join(dir, 'local/Message Notes/w2027/notes.json'))['1.I'], 'first');
+  assert.match(
+    await phone(dir, `S.notes['1.I'] += ', second'; save(); await w(1500); return 1`, {
+      FROZEN: '1',
+      AFTER: '4',
+    }),
+    /script finished, timers left: 0/,
+  );
+  assert.match(await phone(dir, `return S.notes['1.I']`), /first, second/);
+});

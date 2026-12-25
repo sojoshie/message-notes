@@ -35,6 +35,8 @@ const phoneLink = !PHONE
       window.phoneLast = () => {
         flush();
         syPut();
+        done?.('[]');
+        done = null;
         return JSON.stringify([...open.values()].map(w => w.m));
       }; // asked for once, as the page closes: whatever hasn't been answered yet
       return {

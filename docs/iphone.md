@@ -1,6 +1,6 @@
 # Message Notes on an iPhone
 
-**Experimental.** Syncing has worked on a real iPhone, but the display has been tested mostly against a stand-in on a Mac.
+**Experimental.** It works on a real iPhone, but few people have tried it so far.
 
 You need iOS 17 or later, the same Apple Account on both devices, and iCloud Drive turned on.
 
@@ -20,6 +20,7 @@ Only trainings you have opened on the Mac are synced. Importing outlines and typ
 | --- | --- |
 | “The notes haven't arrived” | Give iCloud a few minutes with both devices online, then open it again |
 | A blank page | Close it and open it again, then see below |
+| The tile keeps spinning | Swipe Scriptable away in the app switcher and open it again |
 | Changes don't appear | Check that iCloud Drive is on for Scriptable in the iPhone's Settings |
 
 A few seconds after opening, the phone writes `Scriptable/Message Notes/phone-check.json` in iCloud Drive. It holds screen

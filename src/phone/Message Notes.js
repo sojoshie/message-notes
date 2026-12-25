@@ -20,6 +20,12 @@ try {
 
 const okID = s => typeof s === 'string' && /^[a-z0-9]{1,40}$/.test(s);
 const wait = ms => new Promise(r => Timer.schedule(ms, false, r));
+// The answer if it comes in time, else undefined. The timer is stopped, because a script with timers left keeps running.
+const within = (ms, promise) => {
+  let timer;
+  const late = new Promise(r => (timer = Timer.schedule(ms, false, () => r())));
+  return Promise.race([promise, late]).finally(() => timer.invalidate());
+};
 const folder = (fm, p) => {
   if (!fm.fileExists(p)) fm.createDirectory(p, true);
   return p;
@@ -47,7 +53,7 @@ async function shared(id, name, ms) {
   if (cloud) {
     const p = cloud.joinPath(id ? cloud.joinPath(C, id) : C, name);
     try {
-      await Promise.race([cloud.downloadFileFromiCloud(p), wait(read(local, kept) ? 1500 : ms)]);
+      await within(read(local, kept) ? 1500 : ms, cloud.downloadFileFromiCloud(p));
     } catch (e) {
       /* offline, or not there yet */
     }
@@ -144,7 +150,7 @@ async function answer(m, wv) {
       for (const n of names) {
         const p = cloud.joinPath(d, n);
         try {
-          await Promise.race([cloud.downloadFileFromiCloud(p), wait(1500)]);
+          await within(1500, cloud.downloadFileFromiCloud(p));
         } catch (e) {
           continue;
         }
@@ -173,7 +179,7 @@ async function answer(m, wv) {
     case 'open': {
       got = {};
       const html = await prepare(id);
-      if (html) await wv.loadHTML(html);
+      if (html) await within(15000, wv.loadHTML(html));
       return true;
     }
     case 'check':
@@ -255,28 +261,50 @@ async function main() {
   await wait(600);
   if (!open) return;
   step('shown');
-  await Promise.race([wv.loadHTML(html), closed, wait(15000)]);
+  await within(15000, Promise.race([wv.loadHTML(html), closed]));
   step('loaded');
+  let asked,
+    failed = 0;
   while (open) {
     let next;
     try {
-      next = await Promise.race([
-        wv.evaluateJavaScript(`phoneNext(${JSON.stringify(JSON.stringify(replies))}, completion)`, true),
-        closed,
-      ]);
+      asked = wv.evaluateJavaScript(
+        `phoneNext(${JSON.stringify(JSON.stringify(replies))}, completion)`,
+        true,
+      );
+      next = await Promise.race([asked, closed]);
+      failed = 0;
     } catch (e) {
+      // iOS may drop a page that was in the background for long. Load it again, from what was saved.
+      if (++failed % 10 === 0 && failed <= 30) {
+        replies = []; // they were for the page that is gone
+        await within(15000, Promise.race([wv.loadHTML(await prepare('')), closed]));
+      }
       await wait(400);
       continue;
     }
     if (!open || !next) break;
     replies = await handle(JSON.parse(next), wv);
   }
-  try {
-    await handle(JSON.parse(await wv.evaluateJavaScript('phoneLast()')), wv);
-  } catch (e) {
-    /* the page is already gone; it saves as you type */
-  }
+  await finish(wv, asked);
+}
+
+// Scriptable runs one script at a time, so this must always end or the notes can't be opened again.
+// iOS can stop the page the moment it is closed, so nothing here waits for long.
+async function finish(wv, asked) {
+  const none = () => null;
+  const last =
+    (await within(1500, wv.evaluateJavaScript('phoneLast()').catch(none))) ||
+    (await within(200, Promise.resolve(asked).catch(none)));
+  const messages = parsed(last);
+  if (messages) await within(5000, handle(messages, wv));
+  await within(500, wv.loadHTML('').catch(none)); // lets go of the page
 }
 if (config.runsInWidget) widget();
-else await main();
+else
+  try {
+    await main();
+  } catch (e) {
+    await tell(NAME, 'Something went wrong: ' + ((e && e.message) || e));
+  }
 Script.complete();
