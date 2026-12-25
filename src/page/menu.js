@@ -21,6 +21,10 @@ const DOES = {
     save();
   },
   theme: () => toggleTheme(),
+  tcaps: () => setTyping('caps'),
+  tfix: () => setTyping('fix'),
+  twords: () => setTyping('words'),
+  answers: () => setAnswers(),
   library: () => libraryDialog(),
   allv: () => {
     const m = D.find(x => x.n === S.ui.msg),
@@ -95,7 +99,16 @@ const MENUS = () => [
       ['Print or Save as PDF…', 'print'],
     ],
   ],
-  ['Edit', [['Find or Jump…', 'jump']]],
+  [
+    'Edit',
+    [
+      ['Find or Jump…', 'jump'],
+      null,
+      ['Capital Letters', 'tcaps', G.typing.caps],
+      ['Fix Spelling', 'tfix', G.typing.fix],
+      ['Suggest Words', 'twords', G.typing.words],
+    ],
+  ],
   [
     'Insert',
     [
@@ -143,6 +156,7 @@ const MENUS = () => [
       ['Message List', 'nav', !S.ui.nonav],
       ['Outline Beside Questions', 'wide', !G.wide],
       ['Notes Beside Outline', 'layout', S.ui.layout !== 'below'],
+      ['Suggested Answers', 'answers', G.answers],
       null,
       ['Show or Hide This Point’s Verses', 'verses'],
       ['Show or Hide All Verses', 'allv'],

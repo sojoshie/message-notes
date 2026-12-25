@@ -2,6 +2,20 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.9.0 (2026-12-25)
+
+### Added
+- Help while typing on the Mac: capital letters, spelling fixes, and gray words from the outline and your notes. Tab adds the
+  gray words. Undo puts your spelling back, and the app remembers the word. It all works offline.
+- Settings has a Writing page to turn each one on or off.
+
+### Changed
+- Suggested answers are off until you turn them on in Settings.
+- In an answer, outline points are gray, verses are brown and your own words are dark. The bars beside quotes are gone.
+
+### Fixed
+- A wide numeral, such as VII, no longer drops below its point when the point has a note.
+
 ## 1.8.1 (2026-12-25)
 
 ### Changed

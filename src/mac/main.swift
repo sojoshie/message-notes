@@ -199,6 +199,8 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
     var win: NSWindow!, web: WKWebView!, titleWatch: NSKeyValueObservation?
 
     func applicationDidFinishLaunching(_ n: Notification) {
+        // the page fixes spelling itself, so that Settings can turn it off and the outline's words are left alone
+        UserDefaults.standard.set(false, forKey: "WebAutomaticSpellingCorrectionEnabled")
         let c = WKWebViewConfiguration()
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "app")
         inject(c.userContentController)
@@ -411,6 +413,18 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
             r(true, nil)
             specs = b["menus"] as? [[String: Any]] ?? []
             buildMenus()
+        case "spell":  // the Mac's own checker, which works offline
+            guard let s = b["word"] as? String, !s.isEmpty, s.count < 60 else { return r(nil, "no word") }
+            let c = NSSpellChecker.shared
+            let all = NSRange(location: 0, length: (s as NSString).length)
+            let bad = c.checkSpelling(of: s, startingAt: 0).length > 0
+            if b["part"] as? Bool == true {
+                let l = c.completions(
+                    forPartialWordRange: all, in: s, language: c.language(), inSpellDocumentWithTag: 0)
+                return r(["more": Array((l ?? []).prefix(6)), "whole": !bad], nil)
+            }
+            let fix = c.correction(forWordRange: all, in: s, language: c.language(), inSpellDocumentWithTag: 0)
+            r(["bad": bad, "fix": fix ?? ""], nil)
         case "bible":  // only pages of the Recovery Version site, nothing else
             guard let p = b["path"] as? String,
                 p.range(
@@ -676,6 +690,7 @@ del.buildMenus()
     let clip = (NSPasteboard.general.pasteboardItems ?? []).map { i in
         i.types.compactMap { t in i.data(forType: t).map { (t, $0) } }
     }
+    let clipCount = NSPasteboard.general.changeCount
     let before = NSWorkspace.shared.frontmostApplication
     if env["TEST_FRONT"] != nil {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
@@ -687,6 +702,7 @@ del.buildMenus()
         if env["TEST_FRONT"] != nil { before?.activate() }
         guard env["TEST_KEYS"]?.isEmpty == false else { return app.terminate(nil) }  // the clipboard wasn't touched
         let g = NSPasteboard.general
+        if g.changeCount == clipCount { return app.terminate(nil) }
         g.clearContents()
         g.writeObjects(
             clip.map { l in

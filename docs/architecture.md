@@ -28,6 +28,7 @@ tests/      unit (Node), app (drives the real app), phone (stand-in for Scriptab
 | `quotes.js`, `references.js` | Selecting and quoting; suggested points for a question |
 | `extras.js` | Cutting, tidying notes, and dividers you can drag |
 | `review.js`, `pray.js`, `speak.js` | The Review tab, praying, and speaking practice |
+| `typing.js` | Capitals, spelling and suggested words while typing, and the Writing page in Settings |
 | `answers.js` | The short version to speak, gray quotes, the outline that follows a question, and adding to or checking an answer in Group study |
 | `plan.js`, `group.js` | Group study: the plan made from questions, outline and notes; the page, its clock, and a training's `guide.json` |
 | `mentions.js` | The list that opens for `@`, `#` and `/` |

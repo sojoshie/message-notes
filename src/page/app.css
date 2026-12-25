@@ -448,7 +448,8 @@ main {
   font-weight: 700;
 }
 .lab {
-  text-align: right;
+  justify-self: end; /* a wide numeral, such as VIII, grows to the left and never wraps */
+  white-space: nowrap;
   padding-right: 0.55em;
   font-weight: inherit;
 }
@@ -466,7 +467,7 @@ main {
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-  margin-right: 5px;
+  margin: 0 5px 0 -11px; /* takes no room, so it can’t push the numeral to the next line */
   vertical-align: middle;
 }
 .acts {
@@ -582,6 +583,88 @@ p:hover > .rv,
 }
 ::highlight(quoted) {
   color: var(--soft);
+}
+::highlight(verse) {
+  color: #7d5a1a;
+}
+.key .kverse {
+  color: #7d5a1a;
+}
+[data-theme='dark'] ::highlight(verse) {
+  color: #dcb878;
+}
+[data-theme='dark'] .key .kverse {
+  color: #dcb878;
+}
+.key .kpoint {
+  color: var(--soft);
+}
+.key {
+  display: inline-flex;
+  margin-left: 16px;
+  gap: 14px;
+  font: 13px var(--sans);
+}
+::highlight(fixed) {
+  text-decoration: underline 2px #4a90d9;
+}
+#ghost {
+  position: fixed;
+  display: none;
+  z-index: 24;
+  pointer-events: none;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--ink) 48%, transparent);
+}
+#ghost.show {
+  display: block;
+}
+#ghost.under {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+#ghost kbd {
+  margin-left: 8px;
+  font: 11px var(--sans);
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+.tog {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  cursor: pointer;
+}
+dialog .tog input {
+  flex: none;
+  width: auto;
+  margin: 4px 0 0;
+}
+.tog span {
+  flex: 1;
+}
+.tog b {
+  display: block;
+  font-weight: 600;
+}
+.tog small {
+  color: var(--soft);
+  font-size: 0.93em;
+}
+.writep h3 {
+  margin: 16px 0 4px;
+}
+.own {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 120px;
+  overflow: auto;
 }
 ::highlight(tray) {
   background-color: rgba(120, 140, 255, 0.42);
@@ -1033,9 +1116,15 @@ a.ol:hover {
   font-size: 13px;
 }
 blockquote {
-  margin: 0.5em 0;
-  padding: 0.05em 0 0.05em 0.85em;
-  border-left: 3px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  margin: 0.7em 0;
+}
+blockquote:first-child {
+  margin-top: 0;
+}
+blockquote:not(:has(a.ref)) {
+  /* words you set apart yourself */
+  padding-left: 0.85em;
+  border-left: 3px solid var(--line);
 }
 blockquote a.ref {
   background: none;

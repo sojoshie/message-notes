@@ -16,7 +16,7 @@ PAGE = pathlib.Path(__file__).resolve().parent.parent / "src" / "page"
 # The scripts share one scope, so this order matters. app.js starts everything and stays last.
 SCRIPTS = [
     "phone-link", "bible", "links", "finds", "library", "outline-pdf", "quotes", "extras", "typed-notes",
-    "references", "review", "plan", "group", "answers", "pray", "speak", "mentions", "menu", "sync", "phone-layout", "app",
+    "references", "review", "plan", "group", "answers", "pray", "speak", "mentions", "typing", "menu", "sync", "phone-layout", "app",
 ]
 
 

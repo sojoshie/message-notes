@@ -434,7 +434,9 @@ test('a short version to speak is kept beside the answer, and Undo removes it', 
      S.ui.msg = 1;
      setView('questions');
      await w(200);
-     const q = S.questions[0], shown = $('.say').innerText.includes('It stays joined.') && !q.say;
+     const q = S.questions[0], off = !$('.say').innerText.includes('It stays joined.');
+     setAnswers(true);
+     const shown = off && $('.say').innerText.includes('It stays joined.') && !q.say;
      $('[data-a=saymake]').click();
      const made = [q.say, q.answer];
      $('#toast button').click();
@@ -472,6 +474,54 @@ test('the version to speak aims for a minute, and its time follows what you type
   assert.equal(long, 'About 1 minute 30 seconds. Aim for 1 minute.');
   assert.equal(typed, 'About 1 minute');
   assert.equal(drafted, 8);
+});
+
+test('typing help: capitals, spelling, gray words and Undo', options, async () => {
+  const type = (text, wait, js) =>
+      mac(newDevice(), js, {
+        TEST_WAIT: String(wait),
+        TEST_KEYS: ['click:.row.lv0 .note', 'why', 'why', 'why']
+          .concat([...text].map(c => ({ ' ': 'SP', '|': 'TAB', '^': 'menu:Undo', _: 'why' })[c] || c))
+          .join(','),
+      }),
+    read =
+      "await w(300); return JSON.stringify([editing().innerText.replace(/\\u00a0/g, ' ').trim(), G.own]);";
+  const [fixed, undone, offered] = await Promise.all([
+    type('i recieve it. yes dont ', 8, read),
+    type('we recieve ___^__', 7, read),
+    type('bran', 4, 'await w(300); return JSON.stringify([editing().innerText, ghBox.innerText]);'),
+  ]);
+  assert.deepEqual(fixed, ["I receive it. Yes don't", []]);
+  assert.deepEqual(undone, ['We recieve', ['recieve']]);
+  assert.equal(offered[0], 'Bran');
+  assert.match(offered[1], /^ch/);
+});
+
+test('typing help leaves the right things alone', options, async () => {
+  const [starts, not, fixes] = await mac(
+    newDevice(),
+    `const l = { bad: true, fix: '' };
+     return JSON.stringify([
+       ['', '- ', 'That is it. ', '“Yes.” ', 'What? '].map(startsSentence),
+       ['wait... ', 'see Eph. ', 'cf. ', '1. ', 'and '].map(startsSentence),
+       [chooseFix('abt', { ...l, fix: 'alt' }), chooseFix('teh', { ...l, fix: 'the' }), chooseFix('branch', { bad: false }), chooseFix('dont', l)],
+     ]);`,
+  );
+  assert.ok(starts.every(Boolean));
+  assert.ok(!not.some(Boolean));
+  assert.deepEqual(fixes, ['', 'the', '', "don't"]);
+});
+
+test('a wide numeral stays beside its point when the point has a note', options, async () => {
+  const gaps = await mac(
+    newDevice(),
+    `S.notes['1.I'] = 'note'; S.ui.msg = 1; setView('outline'); draw();
+     return JSON.stringify([15, 20, 26].map(fs => { S.ui.fs = fs; applyUI(); const l = $('.has .lab'), r = document.createRange(); l.textContent = 'VIII.'; r.selectNodeContents(l); return Math.abs(r.getClientRects()[0].top - $('.has .txt').getClientRects()[0].top); }));`,
+  );
+  assert.ok(
+    gaps.every(x => x < 8),
+    String(gaps),
+  );
 });
 
 test('Group study adds points to the answer and shows what it still needs', options, async () => {

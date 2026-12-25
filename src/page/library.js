@@ -26,6 +26,9 @@ const G = (() => {
       fonts: { read: 'Charter', note: '' },
       keys: {},
       cols: {},
+      typing: { caps: true, fix: true, words: true, taken: 0 },
+      own: [], // words to leave as typed
+      answers: false, // suggested answers
     };
   if (Array.isArray(o.trainings))
     g.trainings = o.trainings
@@ -57,6 +60,10 @@ const G = (() => {
   if (o.keys && typeof o.keys === 'object')
     for (const [k, v] of Object.entries(o.keys)) if (Array.isArray(v)) g.keys[k] = v.map(String);
   g.wide = !!o.wide;
+  g.answers = o.answers === true;
+  for (const k of ['caps', 'fix', 'words']) if (o.typing?.[k] === false) g.typing[k] = false;
+  g.typing.taken = Math.min(5, +o.typing?.taken || 0);
+  if (Array.isArray(o.own)) g.own = o.own.filter(w => typeof w === 'string' && w.length < 60).slice(-400);
   for (const k of ['nav', 'q', 'o']) if (Number.isFinite(o.cols?.[k])) g.cols[k] = o.cols[k];
   return g;
 })();
@@ -329,6 +336,8 @@ const SECTIONS = [
     ['- Space', 'Start a bulleted list'],
     ['1. Space', 'Start a numbered list'],
     ['Tab', 'Indent. ⇧Tab moves it back'],
+    ['Tab or →', 'Adds the gray words at the cursor. Esc hides them'],
+    ['⌘Z', 'Right after a spelling fix, puts your word back'],
     ['->', 'Makes an arrow →'],
     ['⌘X', 'With nothing selected, cuts the whole line'],
   ];
@@ -405,10 +414,13 @@ function settingsDialog(sec = 'look') {
   const d = $('#dlg'),
     pick = (id, v, first) =>
       `<select id="${id}">${first ? `<option value="">${first}</option>` : ''}${[...new Set([...FONTS, ...(v && !FONTS.includes(v) ? [v] : [])])].map(f => `<option ${f === v ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="*">Another font…</option></select>`;
-  const tabs = `<div class="bar"><button data-s="look" ${sec === 'look' ? 'autofocus' : ''} aria-pressed="${sec === 'look'}">Text and layout</button><button data-s="keys" ${sec === 'keys' ? 'autofocus' : ''} aria-pressed="${sec === 'keys'}">Shortcuts</button>${native && !PHONE ? `<button data-s="phone" ${sec === 'phone' ? 'autofocus' : ''} aria-pressed="${sec === 'phone'}">iPhone</button>` : ''}</div>`;
+  const tabs = `<div class="bar"><button data-s="look" ${sec === 'look' ? 'autofocus' : ''} aria-pressed="${sec === 'look'}">Text and layout</button><button data-s="write" ${sec === 'write' ? 'autofocus' : ''} aria-pressed="${sec === 'write'}">Writing</button><button data-s="keys" ${sec === 'keys' ? 'autofocus' : ''} aria-pressed="${sec === 'keys'}">Shortcuts</button>${native && !PHONE ? `<button data-s="phone" ${sec === 'phone' ? 'autofocus' : ''} aria-pressed="${sec === 'phone'}">iPhone</button>` : ''}</div>`;
   if (sec === 'phone') {
     d.innerHTML = `<h2>Settings</h2>${tabs}<div class="phonep"><p class="quiet">Looking for Scriptable…</p></div><div class="bar end"><button data-c>Done</button></div>`;
     phonePane($('.phonep', d));
+  } else if (sec === 'write') {
+    d.innerHTML = `<h2>Settings</h2>${tabs}<div class="writep"></div><div class="bar end"><button data-c>Done</button></div>`;
+    writingPane($('.writep', d));
   } else if (sec === 'look') {
     d.innerHTML = `<h2>Settings</h2>${tabs}<label class="fld">Outline font${pick('f1', G.fonts.read)}</label><label class="fld">Notes and answers font${pick('f2', G.fonts.note, 'Same as outline')}</label>
 <div class="fld">Text size<span><button data-z="-1" aria-label="Smaller">A−</button> <span id="zs">${S.ui.fs}</span> <button data-z="1" aria-label="Larger">A+</button></span></div>

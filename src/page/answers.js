@@ -1,4 +1,4 @@
-/* ---------- answers: a short version to speak, quotes set apart from your own words, the outline that follows the
+/* ---------- answers: a short version to speak, points and verses in their own colors, the outline that follows the
    question you are on, and a check of what an answer still needs ---------- */
 const stopOf = q => {
   const { stops, rest } = studyOf(q.msg);
@@ -77,9 +77,10 @@ function draftSay(q) {
 const wordsIn = t => t.split(/\s+/).filter(Boolean).length;
 const sayHide = q => 'say|' + q.id,
   sayFor = q => stopOf(q)?.say || null,
+  sayShown = q => G.answers && !S.hide[sayHide(q)], // suggestions are off until you turn them on
   sayOf = q => {
     // what to speak from: your short version, or the one suggested
-    const s = !q.say && !S.hide[sayHide(q)] && sayFor(q);
+    const s = !q.say && sayShown(q) && sayFor(q);
     return q.say || (s ? sayHTML(s) : '');
   };
 function sayTime(h) {
@@ -105,7 +106,7 @@ function sayBlock(q) {
   if (q.say)
     return `<div class="say">${head(q.say)}<div class="ed sayt" contenteditable="true" spellcheck="true" data-ed="say" data-ph="Say it in one sentence. Then a few points, each with a verse." role="textbox" aria-multiline="true" aria-label="Short version to speak: ${esc(q.text)}">${q.say}</div></div>`;
   const s = sayFor(q);
-  if (s && !S.hide[sayHide(q)]) {
+  if (s && sayShown(q)) {
     const h = sayHTML(s);
     return `<div class="say">${head(h)}<div class="sayt">${h}</div><p class="quiet">${s.me ? 'A suggestion from the outline and your notes.' : 'A suggestion from the outline and your notes. Finish with one line of your own experience.'}</p><div class="sayo"><button data-a="saymake">Use and edit</button><button class="quiet" data-a="sayhide">Hide</button></div></div>`;
   }
@@ -143,7 +144,7 @@ function sayClick(b) {
   return true;
 }
 
-/* ---------- quoted words are gray in an answer, so your own stand out. Only the color on screen changes ---------- */
+/* ---------- in an answer, points are gray and verses brown, so your own words stand out. Only the color on screen changes ---------- */
 function quoteRanges(ed) {
   const at = [],
     w = document.createTreeWalker(ed, 4);
@@ -180,7 +181,7 @@ function quoteRanges(ed) {
       const r = document.createRange();
       r.setStart(x, b - p);
       r.setEnd(x, e - p);
-      out.push(r);
+      out.push([r, !!a.dataset.bib || !!a.dataset.ref?.includes('~')]);
     }
   }
   return out;
@@ -191,7 +192,13 @@ function dimSoon() {
   cancelAnimationFrame(dimT);
   dimT = requestAnimationFrame(() => {
     const l = $$('main .ans').flatMap(quoteRanges);
-    l.length ? CSS.highlights.set('quoted', new Highlight(...l)) : CSS.highlights.delete('quoted');
+    for (const [k, verse] of [
+      ['quoted', false],
+      ['verse', true],
+    ]) {
+      const x = l.filter(r => r[1] === verse).map(r => r[0]);
+      x.length ? CSS.highlights.set(k, new Highlight(...x)) : CSS.highlights.delete(k);
+    }
   });
 }
 
