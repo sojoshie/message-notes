@@ -2,6 +2,26 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.8.1 (2026-12-25)
+
+### Changed
+- The version to speak is now about a minute long. Each point keeps a short line to glance at, with a sentence or two to say after
+  it. The time updates as you edit.
+
+## 1.8.0 (2026-12-25)
+
+### Added
+- A short version to speak for each answer: one sentence, a few points with a verse each, and a line of your own. The app can
+  draft it from your answer. The full answer stays as it is.
+- In Questions, choosing a question or a quote in its answer goes to that point in the outline.
+- In Group study, points, notes and verses can be added to the answer, with a button or by selecting words.
+- Check our answer, in Group study: what the answer already touches, whether a verse supports it, and what to add.
+- More questions to ask the group, from the points, verses and notes.
+
+### Changed
+- Quoted words in an answer are gray, so your own words stand out.
+- Practice aloud and Copy answers use the short version too.
+
 ## 1.7.1 (2026-12-25)
 
 ### Changed

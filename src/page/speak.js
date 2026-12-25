@@ -175,6 +175,13 @@ function supportFor(t, n) {
 function ideasFor(t) {
   // the main things there were to say
   const q = t.q && S.questions.find(x => x.id === t.q);
+  if (q && sayOf(q))
+    return [
+      'the short version',
+      linesFromHTML(sayOf(q))
+        .map(l => l.t)
+        .slice(0, 12),
+    ];
   if (q && plain(q.answer))
     return [
       'your answer',

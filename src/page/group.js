@@ -27,6 +27,15 @@ function readGuide(o) {
         hard: gList(s.hard),
         cover: gList(s.cover),
         gap: gStr(s.gap),
+        lead: (Array.isArray(s.lead) ? s.lead : [])
+          .filter(x => gStr(x?.t))
+          .map(x => ({ t: x.t, id: P.has(x.id) ? x.id : '' })),
+        say: readSay(s.say),
+        also: (Array.isArray(s.also) ? s.also : []).map(x => ({
+          any: gList(x?.any),
+          r: gStr(x?.r),
+          id: gStr(x?.id),
+        })),
         note: P.has(s.note?.id) && gStr(s.note.t) ? { id: s.note.id, t: s.note.t } : null,
       }));
     if (!stops.length) continue;
@@ -143,7 +152,7 @@ const fold = (k, title, body, open) => {
   const on = gsShut.has(k) ? gsShut.get(k) : open;
   return `<button class="gst" data-a="gsfold" data-k="${k}" aria-expanded="${!!on}"><i aria-hidden="true"></i>${title}</button><div class="gsf">${body}</div>`;
 };
-function gsVerse(v, n) {
+function gsVerse(v, n, q, add) {
   const key = v.key || verseKey(v.r, n),
     t = key ? blockText(key) : v.t || '',
     i = v.p ? t.indexOf(v.p) : -1,
@@ -155,27 +164,28 @@ function gsVerse(v, n) {
           ? `<mark class="gm">${esc(v.p)}</mark>`
           : piece(0, t.length)
         : `${piece(0, i)}<mark class="gm">${piece(i, j)}</mark>${piece(j, t.length)}`;
-  return `<div class="gsv"><h4>${esc(v.r)}${bibBtn(v.r)}</h4>${h ? `<blockquote>${h}</blockquote>` : ''}${v.w ? `<p>${esc(v.w)}</p>` : ''}</div>`;
+  return `<div class="gsv"><h4>${esc(v.r)}${bibBtn(v.r)}${add && key ? gqBtn(key, 'verse', 'Add to our answer', q) : ''}</h4>${h ? `<blockquote>${key ? `<span data-key="${key}">${h}</span>` : h}</blockquote>` : ''}${v.w ? `<p>${esc(v.w)}</p>` : ''}</div>`;
 }
-const gsPoint = id =>
-  `<div class="gsp" data-id="${id}"><button class="loc" data-go="${id}" title="Open in the outline">${esc(path(id) || 'General')}</button><div><span data-key="${id}">${paint(id)}</span>${S.notes[id] ? `<div class="mine">${S.notes[id]}</div>` : ''}</div></div>`;
+const gsPoint = (id, q, add) =>
+  `<div class="gsp" data-id="${id}"><button class="loc" data-go="${id}" title="Open in the outline">${esc(path(id) || 'General')}</button><div><span data-key="${id}">${paint(id)}</span>${S.notes[id] ? `<div class="mine" data-note="${id}">${S.notes[id]}</div>` : ''}${add ? `<p class="gqs">Add to our answer: ${gqBtn(id, 'point', 'Point', q)}${S.notes[id] ? gqBtn(id, 'note', 'My note', q) : ''}</p>` : ''}</div></div>`;
 function gsAnswer(q, k) {
-  return `<div class="qa gsa" data-qid="${q.id}">${fold(
+  return `<div class="qa gsa" data-qid="${q.id}">${sayBlock(q)}${fold(
     k,
     'Our answer',
-    `<div class="ed ans" contenteditable="true" spellcheck="true" data-ed="answer" data-ph="Write the answer here as you talk. It’s saved in Questions too." role="textbox" aria-multiline="true" aria-label="Answer: ${esc(q.text)}">${q.answer}</div><div class="ops"><button data-a="done" aria-pressed="${q.done}">${q.done ? '✓ Finished' : 'Mark finished'}</button><button data-a="talkq" title="Answer it out loud in 60 seconds">Practice aloud</button><button data-oq="${q.id}">Open in Questions</button></div>`,
+    `<div class="ed ans" contenteditable="true" spellcheck="true" data-ed="answer" data-ph="Write the answer here as you talk. It’s saved in Questions too." role="textbox" aria-multiline="true" aria-label="Answer: ${esc(q.text)}">${q.answer}</div><div class="ops"><button data-a="done" aria-pressed="${q.done}">${q.done ? '✓ Finished' : 'Mark finished'}</button><button data-a="talkq" title="Answer it out loud in 60 seconds">Practice aloud</button><button data-a="gspoints">Add a point or note</button><button data-oq="${q.id}">Open in Questions</button></div>`,
     !q.done,
   )}</div>`;
 }
 const gsOl = (l, tag = 'ul', c = '') =>
   `<${tag}${c && ` class="${c}"`}>${l.map(x => `<li>${esc(x)}</li>`).join('')}</${tag}>`;
 function gsBody(s, k, n) {
+  gsLive.set(k, { s, n });
   const hide = `${n}|gap|${sq(s.q).slice(0, 40)}`,
     side = [
       s.hard.length
         ? `<div class="gsh">${fold(k + 'h', 'If you get stuck', gsOl(s.hard, 'ol'), true)}</div>`
         : '',
-      s.cover.length ? `<h4>A full answer touches</h4>${gsOl(s.cover, 'ul', 'gsc')}` : '',
+      s.cover.length ? `<div class="gscw">${gsCheck(s, n)}</div>` : '',
       s.gap && s.mine && !S.hide[hide]
         ? `<h4>To add to our answer ${outBtn(hide, 'Hide this')}</h4><p>${esc(s.gap)}</p>`
         : '',
@@ -183,9 +193,11 @@ function gsBody(s, k, n) {
         ? `<p class="quiet">“${esc(s.note.t)}” <button class="loc" data-go="${s.note.id}">${path(s.note.id) ? 'My note, ' + esc(path(s.note.id)) : 'My general note'}</button></p>`
         : '',
     ].join('');
-  return `<div class="${side ? 'gsg' : ''}"><div>${s.ids.length ? fold(k + 'r', 'Read ' + esc(s.read || s.ids.map(path).join(', ')), s.ids.map(gsPoint).join(''), !!s.main) : s.read ? `<p class="quiet">Read ${esc(s.read)}</p>` : ''}
-${s.ask.length ? `<h4>Talk about it</h4>${gsOl(s.ask, 'ul', 'gsq')}` : ''}
-${s.verses.length ? `<h4>Verses to open</h4>${s.verses.map(v => gsVerse(v, n)).join('')}` : ''}
+  const add = !!s.mine || !s.main,
+    lead = leadsFor(s, n);
+  return `<div class="${side ? 'gsg' : ''}" data-stop="${k}"><div>${s.ids.length ? fold(k + 'r', 'Read ' + esc(s.read || s.ids.map(path).join(', ')), s.ids.map(id => gsPoint(id, s.mine, add)).join(''), !!s.main) : s.read ? `<p class="quiet">Read ${esc(s.read)}</p>` : ''}
+${s.ask.length ? `<h4>Talk about it</h4>${gsOl(s.ask, 'ul', 'gsq')}` : ''}${lead.length ? fold(k + 'l', 'More questions to ask', `<ul class="gsq">${lead.map(x => `<li>${esc(x.t)} ${x.id && path(x.id) ? `<button class="loc" data-go="${x.id}">${esc(path(x.id))}</button>` : ''}</li>`).join('')}</ul>`, true) : ''}
+${s.verses.length ? `<h4>Verses to open</h4>${s.verses.map(v => gsVerse(v, n, s.mine, add)).join('')}` : ''}
 ${s.mine ? gsAnswer(s.mine, k + 'a') : s.main ? '' : `<p class="gsadd"><button data-a="gsadd" data-t="${esc(s.q)}">Write our answer</button></p>`}</div>${side ? `<aside>${side}</aside>` : ''}</div>`;
 }
 const gsStop = (s, i, n, min) =>
@@ -219,6 +231,7 @@ const TIPS = [
   ['If the Lord is speaking, stay', 'The minutes are only a guide.'],
 ];
 function groupView() {
+  gsLive.clear();
   const n = S.ui.msg,
     m = D.find(x => x.n === n),
     { g, stops, rest, more } = studyOf(n),

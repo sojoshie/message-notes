@@ -301,7 +301,7 @@ function borrow(stops, extra) {
   return [
     stops.map((s, i) => {
       const g = extra[from.get(i)];
-      return g ? { ...g, q: s.q, min: s.min, gap: '', note: g.note || s.note, mine: s.mine } : s;
+      return g ? { ...g, q: s.q, min: s.min, gap: '', say: null, note: g.note || s.note, mine: s.mine } : s;
     }),
     extra.filter((_, j) => !pairs.some(p => p[1] === j)),
   ];

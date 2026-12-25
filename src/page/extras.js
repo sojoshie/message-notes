@@ -36,7 +36,7 @@ function cutKey(e) {
   // Command-X only ever cuts: what is selected or, with nothing selected, the whole line
   const s = getSelection(),
     ed = editing();
-  if (!ed?.matches('.note,.ans,.rvt') || !s.rangeCount) return false;
+  if (!ed?.matches('.note,.ans,.sayt,.rvt') || !s.rangeCount) return false;
   if (s.isCollapsed) return cutLine(e, ed, s);
   // the browser won't cut into a link, so links at either end are taken whole
   const r = s.getRangeAt(0).cloneRange(),
@@ -145,7 +145,7 @@ function tidyEd(ed) {
 }
 document.addEventListener('focusout', e => {
   const ed = e.target;
-  if (ed.matches?.('.note,.ans,.rvt'))
+  if (ed.matches?.('.note,.ans,.sayt,.rvt'))
     setTimeout(() => {
       if (ed.isConnected && document.activeElement !== ed) tidyEd(ed);
     });

@@ -481,6 +481,7 @@ function drawIx() {
       ) || '<p class="empty">No starred points to show. Star a point in the outline to keep it here.</p>',
   }[ixTab]();
   clkDraw();
+  dimSoon();
 }
 
 /* ---------- one message at a glance ---------- */

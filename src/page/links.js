@@ -149,7 +149,7 @@ function linkRefs() {
     editing() ||
     (outV() && $('.note', rowOf(S.ui.cur) || document)) ||
     (qV() && curQ() && $('.ans', qaOf(curQ().id)));
-  if (!ed?.matches('.note,.ans,.rvt')) return toast('Click in a note or answer first.');
+  if (!ed?.matches('.note,.ans,.sayt,.rvt')) return toast('Click in a note or answer first.');
   const was = ed.innerHTML,
     k = linkIn(ed);
   if (!k) return toast('No references to link here. The app looks for ones such as Rom. 7:25.');

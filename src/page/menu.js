@@ -54,7 +54,7 @@ const DOES = {
 };
 function inEd(f) {
   const ed = editing();
-  if (!ed?.matches('.note,.ans,.rvt')) return toast('Click in a note or answer first.');
+  if (!ed?.matches('.note,.ans,.sayt,.rvt')) return toast('Click in a note or answer first.');
   f();
   keep(ed);
 }

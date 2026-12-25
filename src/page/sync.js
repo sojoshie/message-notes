@@ -26,8 +26,9 @@ function syFlat(s) {
     for (const [k, v] of Object.entries(s[g])) put(g + '/' + k, v);
   for (const [k, r] of Object.entries(s.review)) put('review/' + k, r?.take);
   for (const q of s.questions) {
-    put('q/' + q.id, { msg: q.msg, text: q.text, links: q.links, done: q.done });
+    put('q/' + q.id, { msg: q.msg, text: q.text, links: q.links, done: q.done, ...ticksOf(q.ticks) });
     put('a/' + q.id, q.answer);
+    put('s/' + q.id, q.say);
   }
   for (const p of s.prayers) put('prayers/' + p.id, p);
   for (const [k, w] of Object.entries(s.walk)) put('walk/' + k, w);
@@ -53,7 +54,8 @@ function syUnflat(e) {
     const i = key.indexOf('/'),
       g = key.slice(0, i),
       k = key.slice(i + 1);
-    if (g === 'q') s.questions.push({ ...v, id: k, answer: e['a/' + k]?.[0] || '' });
+    if (g === 'q')
+      s.questions.push({ ...v, id: k, answer: e['a/' + k]?.[0] || '', say: e['s/' + k]?.[0] || '' });
     else if (g === 'prayers' || g === 'talks') s[g].push(v);
     else if (g === 'review') s.review[k] = { take: v };
     else if (s[g] && !Array.isArray(s[g])) s[g][k] = v;
@@ -98,7 +100,7 @@ function syBoth(key, a, b) {
   if (same(a, b)) return a;
   const g = key.slice(0, key.indexOf('/')),
     later = JSON.stringify(a) > JSON.stringify(b) ? a : b;
-  if (g === 'notes' || g === 'a' || g === 'review') return syText(a, b);
+  if (g === 'notes' || g === 'a' || g === 's' || g === 'review') return syText(a, b);
   if (g === 'marks')
     return [...new Map([...a, ...b].map(x => [JSON.stringify(x), x])).values()].sort(
       (x, y) => x[0] - y[0] || x[1] - y[1] || (x[2] < y[2] ? -1 : 1),
@@ -147,7 +149,12 @@ function syDiff(start) {
   for (const k in f) if (!same(f[k], sy.mine[k]?.[0])) bump(k, f[k]);
   return n;
 }
-const syPack = () => JSON.stringify({ v: 1, dev: sy.dev, at: new Date().toISOString(), e: sy.mine });
+const syItems = o => {
+  // versions before 1.8 don't know short versions to speak and would report them as deleted, so those entries are left out
+  const e = o?.e || {};
+  return o?.say ? e : Object.fromEntries(Object.entries(e).filter(([k]) => !k.startsWith('s/')));
+};
+const syPack = () => JSON.stringify({ v: 1, say: 1, dev: sy.dev, at: new Date().toISOString(), e: sy.mine });
 async function syPut() {
   // hand over this device's file
   clearTimeout(sy.timer);
@@ -197,7 +204,12 @@ function syAdopt() {
     where =
       ed &&
       (ed.closest('.qa')
-        ? ['.qa[data-qid="' + ed.closest('.qa').dataset.qid + '"] .' + (ed.matches('.qt') ? 'qt' : 'ans')]
+        ? [
+            '.qa[data-qid="' +
+              ed.closest('.qa').dataset.qid +
+              '"] .' +
+              (ed.matches('.qt') ? 'qt' : ed.matches('.sayt') ? 'sayt' : 'ans'),
+          ]
         : ed.closest('.row')
           ? ['.row[data-id="' + ed.closest('.row').dataset.id + '"] .note']
           : null);
@@ -241,7 +253,7 @@ function syTry() {
       const o = JSON.parse(json);
       if (o.v !== 1 || !o.e || o.dev === sy.dev) continue;
       sy.others[o.dev] = o.at;
-      ch = syMerge(sy.mine, o.e) || ch;
+      ch = syMerge(sy.mine, syItems(o)) || ch;
     } catch {
       /* half-written; it will come again */
     }
@@ -281,7 +293,7 @@ async function syStart() {
   sy.dev = o.dev;
   let m = {};
   try {
-    m = JSON.parse(o.mine || 'null')?.e || {};
+    m = syItems(JSON.parse(o.mine || 'null'));
   } catch {
     /* start again; nothing is lost */
   }

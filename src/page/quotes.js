@@ -226,6 +226,7 @@ function quoteSel() {
     doneQuoting();
     return insertAnswer(p.html);
   }
+  if (S.ui.view === 'index' && ixTab === 'group') return gsQuoteSel();
   if (!outV()) return;
   if (ed && !tray.length) return toast('Select outline or verse text to quote it here.');
   doneQuoting();

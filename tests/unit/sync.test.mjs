@@ -47,6 +47,12 @@ test('writing beats deleting when neither device saw the other', () => {
   assert.equal(m['notes/1.I'][0], 'kept');
 });
 
+test('an older version cannot delete the short version of an answer', () => {
+  const e = { 's/a': [null, { mac: 1, phone: 1 }], 'a/a': ['kept', { mac: 1 }] };
+  assert.deepEqual(Object.keys(run(`syItems(${JSON.stringify({ v: 1, e })})`)), ['a/a']);
+  assert.deepEqual(Object.keys(run(`syItems(${JSON.stringify({ v: 1, say: 1, e })})`)), ['s/a', 'a/a']);
+});
+
 test('a question finished on either device stays finished, with every link', () => {
   const q = (links, done) => ({ msg: 1, text: 'Why?', links, done });
   const m = merge({ 'q/a': [q(['1.I'], true), { mac: 1 }] }, { 'q/a': [q(['1.II'], false), { phone: 1 }] });

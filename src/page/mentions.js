@@ -365,14 +365,18 @@ if (window.CSS?.highlights && window.Highlight) {
     if ($('dialog[open]')) return; // WebKit would color words in the dialog too
     const w = document.createTreeWalker($('main'), NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode()); ) {
-      if (/\d/.test(n.data) && n.parentElement.closest('.note,.ans,.rvt') && !n.parentElement.closest('a'))
+      if (
+        /\d/.test(n.data) &&
+        n.parentElement.closest('.note,.ans,.sayt,.rvt') &&
+        !n.parentElement.closest('a')
+      )
         for (const { s, e } of findRefs(n.data)) {
           const r = new Range();
           r.setStart(n, s);
           r.setEnd(n, e);
           loose.add(r);
         }
-      if (n.data.includes('#') && n.parentElement.closest('.note,.ans,.rvt,.mine'))
+      if (n.data.includes('#') && n.parentElement.closest('.note,.ans,.sayt,.rvt,.mine'))
         for (const m of n.data.matchAll(TAGRE)) {
           const r = new Range(),
             b = m.index + m[0].length;

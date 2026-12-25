@@ -395,6 +395,127 @@ test('a question keeps its part of the guide after a small change of wording', o
   assert.deepEqual(out, ['How does the branch live and grow?', true, ['Joined <b>already</b>'], 0]);
 });
 
+test('choosing a question, or a quote in its answer, goes to its point in the outline', options, async () => {
+  const out = await mac(
+    newDevice(),
+    `S.questions.push(newQ('What does the vine supply?', 1), newQ('Another', 1));
+     S.questions[0].answer = '<blockquote>' + quote('1.I.B') + '</blockquote><div>My own words</div><blockquote>' + quote('1.I.A') + '</blockquote>';
+     S.ui.msg = 1;
+     setView('questions');
+     await w(300);
+     const [a, b] = $$('.ws .qa'), at = [];
+     const say = async el => { el.click(); await w(120); at.push(srcSel); };
+     await say($('.qt', a));
+     await say($$('a.ref', a).at(-1));
+     getSelection().removeAllRanges();
+     const before = S.questions[0].answer;
+     dimSoon();
+     await w(100);
+     const gray = [...CSS.highlights.get('quoted')].map(String).join(' ');
+     return JSON.stringify([at, gray.includes('My own words'), gray.length > 40, before === S.questions[0].answer]);`,
+  );
+  assert.deepEqual(out, [['1.I.B', '1.I.A'], false, true, true]);
+});
+
+test('a short version to speak is kept beside the answer, and Undo removes it', options, async () => {
+  const dir = newDevice();
+  const g = structuredClone(guide);
+  g.messages[0].stops[0].say = {
+    one: 'It stays joined.',
+    pts: [{ t: 'He is the vine.', r: 'John 15:5' }],
+    me: '',
+  };
+  writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(g));
+  const out = await mac(
+    dir,
+    `S.questions.push(newQ('How does a branch live?', 1), newQ('Something else entirely?', 1));
+     S.questions[0].answer = 'My full answer';
+     S.questions[1].answer = '<div>The branch only has to stay joined to the vine.</div><div>Lord, keep me in Your love today.</div>';
+     S.ui.msg = 1;
+     setView('questions');
+     await w(200);
+     const q = S.questions[0], shown = $('.say').innerText.includes('It stays joined.') && !q.say;
+     $('[data-a=saymake]').click();
+     const made = [q.say, q.answer];
+     $('#toast button').click();
+     const undone = q.say;
+     $('[data-a=saymake]').click();
+     $$('[data-a=saymake]').at(-1).click();
+     await w(1200);
+     return JSON.stringify([shown, made, undone, plain(S.questions[1].say)]);`,
+  );
+  assert.equal(out[0], true);
+  assert.match(out[1][0], /It stays joined\..*data-ref="1[^"]*~\d+".*John 15:5/);
+  assert.equal(out[1][1], 'My full answer');
+  assert.equal(out[2], '');
+  assert.equal(out[3], 'The branch only has to stay joined to the vine. Lord, keep me in Your love today.');
+  const saved = JSON.parse(readFileSync(join(dir, 'mac/notes.json'), 'utf8'));
+  assert.match(saved.questions[0].say, /It stays joined/);
+});
+
+test('the version to speak aims for a minute, and its time follows what you type', options, async () => {
+  const [short, minute, long, typed, drafted] = await mac(
+    newDevice(),
+    `const words = n => '<div>' + 'word '.repeat(n) + '</div>';
+     S.questions.push({ ...newQ('Why?', 1), say: words(20) }, { ...newQ('How?', 1), answer: Array.from({ length: 30 }, (_, i) => '<div>Line ' + i + ' tells about thing' + i + ' and matter' + i + ' in life' + i + '</div>').join('') });
+     S.ui.msg = 1;
+     setView('questions');
+     await w(200);
+     const ed = $('.sayt'), of = n => sayTime(words(n)), out = [of(20), of(130), of(200)];
+     ed.innerHTML = words(130);
+     ed.dispatchEvent(new InputEvent('input', { bubbles: true }));
+     const d = draftSay(S.questions[1]);
+     return JSON.stringify([...out, $('.sayh .quiet').textContent, d.pts.length]);`,
+  );
+  assert.equal(short, 'About 10 seconds. Aim for 1 minute.');
+  assert.equal(minute, 'About 1 minute');
+  assert.equal(long, 'About 1 minute 30 seconds. Aim for 1 minute.');
+  assert.equal(typed, 'About 1 minute');
+  assert.equal(drafted, 8);
+});
+
+test('Group study adds points to the answer and shows what it still needs', options, async () => {
+  const dir = newDevice();
+  const g = structuredClone(guide);
+  Object.assign(g.messages[0].stops[0], {
+    cover: ['Joined already', 'Supplied by the vine'],
+    also: [
+      { id: '1.I.A', r: 'John 15:5', any: ['joined'] },
+      { id: '1.I.B', r: 'John 15:4', any: ['supplies'] },
+    ],
+    lead: [{ t: 'Can someone connect the vine with our daily life?', id: '1.I' }],
+  });
+  writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(g));
+  const out = await mac(
+    dir,
+    `S.notes['1.I'] = 'A note of mine';
+     S.questions.push(newQ('How does a branch live?', 1));
+     S.questions[0].answer = 'We are joined to Him.';
+     ${study}
+     const q = S.questions[0], box = () => $$('.gsck li').map(l => l.className), out = [];
+     out.push($$('.gsck').length, $('.gs').innerText.includes('Can someone connect the vine'));
+     $('[data-a=gscheck]').click();
+     out.push(box());
+     $('.gscw .gq[data-h=point]').click();
+     out.push(box(), q.answer.startsWith('We are joined to Him.'), /data-ref="1\\.I\\.B"/.test(q.answer));
+     $('#toast button').click();
+     await w(600);
+     out.push(box(), q.answer);
+     $('.gq[data-h=note]').click();
+     out.push(q.answer.includes('A note of mine'));
+     $$('.gsbx')[1].click();
+     out.push(box(), normalize(JSON.parse(JSON.stringify(S))).questions[0].ticks);
+     $('[data-a=gsq][data-k="1.I"]', $$('.gss')[1])?.click();
+     return JSON.stringify(out);`,
+  );
+  assert.deepEqual(out.slice(0, 3), [0, true, ['on', '']]);
+  assert.deepEqual(out.slice(3, 6), [['on', 'on'], true, true]);
+  assert.deepEqual(out.slice(6, 8), [['on', ''], 'We are joined to Him.']);
+  assert.equal(out[8], true);
+  assert.deepEqual(out[9], ['on', 'on']);
+  assert.deepEqual(Object.values(out[10]), [1]);
+});
+
 test('the hour keeps going while you look something up', options, async () => {
   const [chip, at, whole, noReset] = await mac(
     newDevice(),
@@ -419,6 +540,18 @@ test('the hour keeps going while you look something up', options, async () => {
   // Fifteen minutes in is still the prayer when the study is ninety minutes long, or the moment after it.
   assert.ok(['Pray', '1'].includes(at[2]));
   assert.deepEqual([whole, noReset], ['90:00', true]);
+});
+
+test('the short version of an answer reaches the phone', options, async () => {
+  const dir = newDevice();
+  await mac(
+    dir,
+    `S.questions.push({ ...newQ('Why?', 1), answer: 'Full', say: '<div>Short</div>' }); save(); ${turnOn} return JSON.stringify(1);`,
+  );
+  assert.match(
+    await phone(dir, "await w(600); return S.questions[0].say + '|' + S.questions[0].answer"),
+    /Short.*\|Full/,
+  );
 });
 
 test('the phone gets the group study guide too', options, async () => {

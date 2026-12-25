@@ -407,7 +407,9 @@ main {
 .row.cur {
   background: var(--cur);
 }
-.row.flash {
+.row.flash,
+#srcl .flash {
+  border-radius: 6px;
   animation: fl 1.1s;
 }
 @keyframes fl {
@@ -577,6 +579,9 @@ p:hover > .rv,
 .ed,
 .mine {
   font-family: var(--note);
+}
+::highlight(quoted) {
+  color: var(--soft);
 }
 ::highlight(tray) {
   background-color: rgba(120, 140, 255, 0.42);
@@ -3306,6 +3311,9 @@ dialog h2 {
   padding: 0;
   background: none;
 }
+.gsa .ans blockquote + blockquote {
+  margin-top: 0.7em;
+}
 .gsa .ed {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -3396,6 +3404,124 @@ dialog h2 {
 #hour.off {
   background: var(--hover);
   color: inherit;
+}
+/* ---------- the short version to speak ---------- */
+.say {
+  margin: 4px 0 12px;
+  padding: 8px 14px 10px;
+  border-radius: 8px;
+  background: var(--pale);
+}
+.say.none {
+  padding: 0;
+  background: none;
+}
+.say.none:empty {
+  margin: 0;
+}
+.say.none button {
+  margin-left: -9px;
+}
+.sayh {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font: 13px var(--sans);
+}
+.say button {
+  font: 13px var(--sans);
+}
+.sayt {
+  margin-top: 4px;
+  font-family: var(--note);
+  font-size: calc(var(--fs) * 1.04);
+  line-height: 1.5;
+}
+.sayt b {
+  font-weight: 650;
+}
+.sayt ul {
+  margin: 6px 0;
+  padding-left: 1.2em;
+}
+.sayt li + li {
+  margin-top: 5px;
+}
+.say > .quiet {
+  margin: 8px 0 4px;
+  font: 13px var(--sans);
+}
+.sayo {
+  display: flex;
+  gap: 6px;
+  margin-left: -9px;
+}
+
+/* ---------- adding to an answer, and checking it, in Group study ---------- */
+.gsq + .gst {
+  margin-top: 14px;
+}
+.gsck small:empty {
+  display: none;
+}
+.gsb .gq {
+  font: 13px var(--sans);
+  color: var(--accent);
+  padding: 2px 8px;
+}
+.gsb .gq.in {
+  color: var(--soft);
+}
+.gsv h4 .gq {
+  margin-left: 6px;
+}
+.gsb .gqs {
+  margin: 4px 0 0;
+  font: 13px var(--sans);
+  color: var(--soft);
+}
+.gsb .gscb {
+  margin-left: 6px;
+  font: 13px var(--sans);
+  color: var(--accent);
+}
+.gsb .gscn {
+  margin: 0 0 8px;
+}
+.gss ul.gsck {
+  list-style: none;
+  padding: 0;
+}
+.gsck li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 9px;
+}
+.gss .gsck li + li {
+  margin-top: 10px;
+}
+.gsck small {
+  display: block;
+  font: 13px/1.5 var(--sans);
+  color: var(--soft);
+}
+.gsb .gsbx {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  padding: 0;
+  border: 1.5px solid var(--soft);
+  border-radius: 5px;
+  font: 700 13px/1 var(--sans);
+}
+.gsck .on .gsbx {
+  background: var(--deep, var(--accent));
+  border-color: transparent;
+  color: #fff;
+}
+.gscw > .quiet {
+  margin-top: 10px;
+  font: 13px var(--sans);
 }
 @container (min-width: 820px) {
   .gsg {
