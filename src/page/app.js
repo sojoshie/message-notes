@@ -44,7 +44,7 @@ const blank = () => ({
   hide: {},
   seen: {},
   today: null,
-  ui: { msg: 1, view: 'outline', layout: 'beside', theme: 'light', fs: 16 },
+  ui: { msg: 1, view: 'outline', layout: 'beside', theme: 'light', fs: 16, hour: 60 },
 });
 function clean(html) {
   // keep only the formatting this app makes
@@ -162,6 +162,7 @@ function normalize(o) {
     cur: P.has(u.cur) ? u.cur : null,
     q: u.q,
     nonav: !!u.nonav,
+    hour: HOUR.includes(u.hour) ? u.hour : 60,
   };
   return s;
 }
@@ -633,7 +634,7 @@ function drawNav() {
       const pre = m.n + '.',
         qv = S.ui.view === 'questions',
         ql = qsOf(m.n),
-        on = ixv && ixTab !== 'overview' ? m.n === ixMsg : m.n === S.ui.msg;
+        on = ixv && !oneMsg() ? m.n === ixMsg : m.n === S.ui.msg;
       const c = qv
         ? ql.length
           ? `${ql.filter(q => q.done).length}/${ql.length}`
@@ -1023,7 +1024,7 @@ function setQ(id) {
   S.ui.q = id;
   qaOf(id)?.classList.add('on');
   markUsed();
-  if (srcTab === 'sug' && !findQ.trim()) {
+  if (qV() && srcTab === 'sug' && !findQ.trim()) {
     drawSrc();
     $('.src').scrollTop = 0;
   }
@@ -1364,6 +1365,7 @@ function draw() {
   drawNav();
   if (S.ui.view !== 'outline') main.scrollTop = 0;
   const at = S.ui.view + S.ui.msg;
+  clkDraw();
   if (at !== shown) fadeIn([main.firstElementChild]);
   shown = at;
 }
@@ -1566,7 +1568,7 @@ document.addEventListener('click', e => {
   if (b.dataset.go) {
     document.body.classList.remove('shownav');
     const id = b.dataset.go;
-    if (S.ui.view === 'index' && ixTab !== 'overview' && b.closest('nav')) {
+    if (S.ui.view === 'index' && !oneMsg() && b.closest('nav')) {
       ixMsg = S.ui.msg = +id;
       drawNav();
       drawIndex();
@@ -1649,6 +1651,9 @@ document.addEventListener('click', e => {
       return quoteSrc('both', id);
     case 'wide':
       return wideQ();
+    case 'hour':
+      S.ui.msg = clk.m;
+      return openIx('group');
     case 'pray':
       return pray(cardsOf(S.ui.msg), 'Message ' + S.ui.msg);
     case 'today':
@@ -1720,7 +1725,7 @@ document.addEventListener('click', e => {
       q.done = !q.done;
       b.textContent = q.done ? '✓ Finished' : 'Mark finished';
       b.setAttribute('aria-pressed', q.done);
-      $('#tally').textContent = qTally();
+      if (qV()) $('#tally').textContent = qTally();
       drawNav();
       return save();
     case 'delq': {
@@ -1909,7 +1914,7 @@ main.addEventListener('input', e => {
 main.addEventListener('submit', e => {
   if (!e.target.matches('.prf')) return;
   e.preventDefault();
-  addPrayer($('input', e.target).value, (ixTab !== 'overview' && ixMsg) || S.ui.msg);
+  addPrayer($('input', e.target).value, (!oneMsg() && ixMsg) || S.ui.msg);
   drawIx();
   $('.prf input').focus();
 });

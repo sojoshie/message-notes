@@ -272,6 +272,7 @@ const ACTS = {
   v1: ['Outline', ['cmd+1'], () => setView('outline')],
   v2: ['Questions', ['cmd+2'], () => setView('questions')],
   v3: ['Review', ['cmd+3'], () => (S.ui.view === 'index' ? openIx('overview') : setView('index'))],
+  ixgroup: ['Group study', ['alt+cmd+5'], () => openIx('group')],
   ixprayers: ['Prayers', ['cmd+4'], () => openIx('prayers')],
   ixwalk: ['Daily walk', ['cmd+5'], () => openIx('walk')],
   ixasks: ['My questions', ['cmd+6'], () => openIx('asks')],
@@ -291,6 +292,7 @@ const SECTIONS = [
     [
       'Review',
       [
+        'ixgroup',
         'ixprayers',
         'ixwalk',
         'ixasks',

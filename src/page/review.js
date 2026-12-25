@@ -179,6 +179,7 @@ const walks = () => linesThat(isWalk, 'wk').filter(l => !isPrayer(l.t)),
 /* the parts of Review: [name, title, how many] */
 const IX = {
   overview: ['This message', () => ''],
+  group: ['Group study', () => ''],
   prayers: ['Prayers', () => prayers().length],
   walk: ['Daily walk', () => walks().length],
   asks: ['My questions', () => asks().length],
@@ -196,6 +197,7 @@ let ixTab = 'overview',
   ixCol = '',
   ixKind = '',
   ixMsg = 0; // 0 shows every message
+const oneMsg = () => ixTab === 'overview' || ixTab === 'group'; // parts that show a single message
 function openIx(k) {
   ixTab = k;
   ixQ = '';
@@ -210,15 +212,17 @@ function ixNav() {
       key = keysFor(k === 'overview' ? 'v3' : 'ix' + k)[0];
     return `<button data-ix="${k}" class="${ixTab === k ? 'on' : ''}"><span>${IX[k][0]}</span><span class="cnt">${c || ''}</span><kbd>${key ? showKey(key) : ''}</kbd></button>`;
   };
-  return `<div class="ixn">${['overview', 'prayers', 'walk', 'asks', 'speak'].map(row).join('')}<h3>Look up</h3>${['scripture', 'books', 'notes', 'tags', 'highlights', 'stars'].map(row).join('')}<h3>Messages</h3></div>${ixTab === 'overview' ? '' : `<button data-im="0" class="${ixMsg ? '' : 'on'}"><span class="n">•</span><span>All messages</span><span></span></button>`}`;
+  return `<div class="ixn">${['overview', 'group', 'prayers', 'walk', 'asks', 'speak'].map(row).join('')}<h3>Look up</h3>${['scripture', 'books', 'notes', 'tags', 'highlights', 'stars'].map(row).join('')}<h3>Messages</h3></div>${oneMsg() ? '' : `<button data-im="0" class="${ixMsg ? '' : 'on'}"><span class="n">•</span><span>All messages</span><span></span></button>`}`;
 }
 function drawIndex() {
-  const only = ixMsg && ixTab !== 'overview' ? D.find(m => m.n === ixMsg) : null;
-  main.innerHTML = `<div class="ix"><div class="bar ixbar">${Object.entries(IX)
+  const only = ixMsg && !oneMsg() ? D.find(m => m.n === ixMsg) : null;
+  main.innerHTML = `<div class="ix ${ixTab === 'group' ? 'gs' : ''}"><div class="bar ixbar">${Object.entries(
+    IX,
+  )
     .map(([k, [n]]) => `<button data-ix="${k}" aria-pressed="${ixTab === k}">${n}</button>`)
     .join(
       '',
-    )}</div>${ixTab === 'overview' ? '' : `<div class="ixh"><div><h1>${IX[ixTab][0]}</h1>${only ? `<p class="quiet">Message ${only.n}. ${esc(only.title)} <button class="lnk" data-im="0">Show all messages</button></p>` : ''}</div>${ixTab === 'speak' ? '' : `<input id="ixq" type="search" placeholder="${ixTab === 'scripture' ? 'Filter, such as Eph. 1' : 'Filter'}" value="${esc(ixQ)}" aria-label="Filter">`}</div>`}<div id="ixb"></div></div>`;
+    )}</div>${oneMsg() ? '' : `<div class="ixh"><div><h1>${IX[ixTab][0]}</h1>${only ? `<p class="quiet">Message ${only.n}. ${esc(only.title)} <button class="lnk" data-im="0">Show all messages</button></p>` : ''}</div>${ixTab === 'speak' ? '' : `<input id="ixq" type="search" placeholder="${ixTab === 'scripture' ? 'Filter, such as Eph. 1' : 'Filter'}" value="${esc(ixQ)}" aria-label="Filter">`}</div>`}<div id="ixb"></div></div>`;
   drawIx();
 }
 const hereM = x => !ixMsg || x.m === ixMsg;
@@ -460,6 +464,7 @@ function drawIx() {
       (!q || (P.get(id).t + ' ' + plain(S.notes[id] || '')).toLowerCase().includes(q));
   $('#ixb').innerHTML = {
     overview,
+    group: groupView,
     prayers: () => prayersView(q),
     walk: () => walkView(q),
     asks: () => asksView(q),
@@ -475,6 +480,7 @@ function drawIx() {
         i => card(i),
       ) || '<p class="empty">No starred points to show. Star a point in the outline to keep it here.</p>',
   }[ixTab]();
+  clkDraw();
 }
 
 /* ---------- one message at a glance ---------- */
@@ -490,7 +496,7 @@ function overview() {
     show = allV ? kv : kv.slice(0, 5),
     head = (id, items) =>
       `<div class="tg"><button class="tgh ${path(id) ? '' : 'gen'}" data-go="${id}">${path(id) ? `<b>${esc(path(id))}</b><span>${esc(trimRefs(P.get(id).t))}</span>` : '<span>General notes</span>'}</button>${items}</div>`;
-  return `<div class="ovh"><div><p class="kick quiet"><select id="ovm" aria-label="Message">${D.map(x => `<option value="${x.n}" ${x.n === n ? 'selected' : ''}>Message ${x.n}</option>`).join('')}</select><button data-a="ovstep" data-d="-1" aria-label="Previous message" ${m === D[0] ? 'disabled' : ''}>‹</button><button data-a="ovstep" data-d="1" aria-label="Next message" ${m === D.at(-1) ? 'disabled' : ''}>›</button>${speaker(n) ? ' ' + esc(speaker(n)) : ''}</p><h1>${esc(m.title)}</h1></div><div class="ovb"><button class="primary" data-a="pray">Pray over this message</button><button data-a="today">Today’s portion</button><button data-a="talkmsg">Speak on it</button></div></div>
+  return `<div class="ovh"><div><p class="kick quiet"><select id="ovm" aria-label="Message">${D.map(x => `<option value="${x.n}" ${x.n === n ? 'selected' : ''}>Message ${x.n}</option>`).join('')}</select><button data-a="ovstep" data-d="-1" aria-label="Previous message" ${m === D[0] ? 'disabled' : ''}>‹</button><button data-a="ovstep" data-d="1" aria-label="Next message" ${m === D.at(-1) ? 'disabled' : ''}>›</button>${speaker(n) ? ' ' + esc(speaker(n)) : ''}</p><h1>${esc(m.title)}</h1></div><div class="ovb"><button class="primary" data-a="pray">Pray over this message</button><button data-a="today">Today’s portion</button><button data-a="talkmsg">Speak on it</button><button data-ix="group">Study together</button></div></div>
 <div class="ovg"><div>
 <h2>What I want to keep</h2><div class="ed rvt" contenteditable="true" spellcheck="true" data-rv="${n}" role="textbox" aria-multiline="true" aria-label="What I want to keep from this message" data-ph="In a sentence or two, what do you want to carry into your living?">${rv(n).take}</div>
 <h2>Major points</h2>${
@@ -555,7 +561,7 @@ document.addEventListener('change', e => {
 });
 function ixClick(b) {
   // buttons that belong to Review; true when one was handled
-  if (speakClick(b)) return true;
+  if (speakClick(b) || groupClick(b)) return true;
   const d = b.dataset,
     wid = b.closest('[data-wid]')?.dataset.wid,
     w = wid && S.walk[wid],

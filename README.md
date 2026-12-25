@@ -20,6 +20,11 @@ Import the outline PDF. Every point gets its own place for notes.
 | **Practice daily**<br>Choose a point to live out, say when and where, and check it off each day. | **Speak it aloud**<br>Talk against the clock. See your pace, filler words, and whether a verse supports what you said. |
 | <img src="docs/images/walk.png" alt="Two things being practiced, with the last seven days marked"> | <img src="docs/images/speak.png" alt="Pointers after speaking: timing, verses named, pace and filler words"> |
 
+**Study together.** Plan about an hour on one message: pray, take the questions one by one, and write the answers as you talk.
+The clock shows which part you are in. You can also [write your own guide](docs/group-study.md).
+
+<img src="docs/images/group.png" alt="Group study: the hour laid out in parts with a clock, a verse to pray, and the first question with help beside it">
+
 It can also [bring in notes you already typed](docs/typed-notes.md) and [open on an iPhone](docs/iphone.md) (experimental).
 
 ## Install

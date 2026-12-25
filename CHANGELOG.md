@@ -2,6 +2,26 @@
 
 Versions follow [semantic versioning](https://semver.org).
 
+## 1.7.1 (2026-12-25)
+
+### Changed
+- Group study plans the app makes itself are much fuller. They start from the point a question quotes or names, mark the shared
+  words in each verse, and add steps for when you are stuck, what a full answer touches, and a line from your own notes.
+- Study questions added after a guide was written use the closest help in it.
+
+### Fixed
+- Changing a few words of a study question no longer separates it from its part of the guide.
+
+## 1.7.0 (2026-12-25)
+
+### Added
+- Group study, in Review: about an hour on one message. Pray over a verse or two, take the study questions one by one, write the
+  answers as you talk, and close together. Shortcut: ⌥⌘5.
+- A clock for 45, 60 or 90 minutes that shows which part you are in. It keeps going while you look something up.
+- Every message gets a plan from your questions, key verses and outline. A training can also have
+  [its own guide](docs/group-study.md).
+- Group study prints what is open on the page.
+
 ## 1.6.0 (2026-12-24)
 
 ### Added

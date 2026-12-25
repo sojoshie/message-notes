@@ -99,6 +99,7 @@ async function prepare(want) {
     }
   }
   if (!id) return '';
+  const guide = list.guides?.includes(id) ? await shared(id, 'guide.json', 4000) : null; // for Group study
   lib.active = id;
   let saved = read(local, at(id, 'notes.json')),
     problem = null;
@@ -107,7 +108,7 @@ async function prepare(want) {
     problem = 'The last save on this phone could not be read, so the one before it was opened.';
     if (!parsed(saved)) saved = null;
   } else if (saved) local.writeString(at(id, 'notes-previous.json'), saved);
-  const start = `<script>window.__PHONE__=true;window.__LIB__=${inPage(JSON.stringify(lib))};window.__IDS__=${inPage(JSON.stringify(lib.trainings.map(t => t.id)))};window.__T__=${JSON.stringify(id)};window.__OUTLINE__=${inPage(outline)};window.__SAVED__=${inPage(saved)};window.__PROBLEM__=${inPage(JSON.stringify(problem))};</script>`;
+  const start = `<script>window.__PHONE__=true;window.__LIB__=${inPage(JSON.stringify(lib))};window.__IDS__=${inPage(JSON.stringify(lib.trainings.map(t => t.id)))};window.__T__=${JSON.stringify(id)};window.__OUTLINE__=${inPage(outline)};window.__GUIDE__=${inPage(parsed(guide) ? guide : null)};window.__SAVED__=${inPage(saved)};window.__PROBLEM__=${inPage(JSON.stringify(problem))};</script>`;
   const mark = '<script type="application/json" id="data">',
     cut = page.indexOf(mark);
   return page.slice(0, cut) + start + page.slice(cut);

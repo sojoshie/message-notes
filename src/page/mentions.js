@@ -82,7 +82,7 @@ function atDraw(f) {
       ).slice(0, 30);
     } else
       at.list =
-        at.ed.matches('.ans') && srcSel && !G.wide
+        qV() && at.ed.matches('.ans') && srcSel && !G.wide
           ? [
               {
                 id: srcSel,

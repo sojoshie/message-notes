@@ -113,14 +113,19 @@ final class Phone {
         let lib =
             valid(libFile).flatMap { try? JSONSerialization.jsonObject(with: Data($0.utf8)) } as? [String: Any] ?? [:]
         var list: [[String: Any]] = []
+        var guides: [String] = []
         for t in lib["trainings"] as? [[String: Any]] ?? [] {
             if let id = okID(t["id"]), let o = valid(home(id).appendingPathComponent("outline.json")) {
                 list.append(t)
                 try put(o, share.appendingPathComponent(id).appendingPathComponent("outline.json"))
+                if let g = valid(home(id).appendingPathComponent("guide.json")) {
+                    try put(g, share.appendingPathComponent(id).appendingPathComponent("guide.json"))
+                    guides.append(id)
+                }
             }
         }
         let o: [String: Any] = [
-            "trainings": list, "active": lib["active"] ?? "", "fonts": lib["fonts"] ?? [:],
+            "trainings": list, "guides": guides, "active": lib["active"] ?? "", "fonts": lib["fonts"] ?? [:],
             "theme": (lib["ui"] as? [String: Any])?["theme"] ?? "light",
         ]
         try put(
@@ -279,7 +284,7 @@ final class App: NSObject, NSApplicationDelegate, WKScriptMessageHandlerWithRepl
         u.addUserScript(
             WKUserScript(
                 source:
-                    "window.__LIB__=\(lib ?? "null");window.__OUTLINE__=\(outline ?? "null");window.__T__=\"\(id)\";window.__IDS__=[\(kept.map { "\"\($0)\"" }.joined(separator: ","))];window.__SAVED__=\(saved);window.__PROBLEM__=\(problem);",
+                    "window.__LIB__=\(lib ?? "null");window.__OUTLINE__=\(outline ?? "null");window.__GUIDE__=\(valid(h.appendingPathComponent("guide.json")) ?? "null");window.__T__=\"\(id)\";window.__IDS__=[\(kept.map { "\"\($0)\"" }.joined(separator: ","))];window.__SAVED__=\(saved);window.__PROBLEM__=\(problem);",
                 injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
 

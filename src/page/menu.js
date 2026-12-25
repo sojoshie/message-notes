@@ -156,6 +156,7 @@ const MENUS = () => [
     'Review',
     [
       ...[
+        'group',
         'prayers',
         'walk',
         'asks',

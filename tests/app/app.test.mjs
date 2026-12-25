@@ -263,4 +263,175 @@ test('closing the phone page ends the script, so it can be opened again', option
   assert.match(await phone(dir, `return S.notes['1.I']`), /first, second/);
 });
 
+const guide = {
+  v: 1,
+  messages: [
+    {
+      n: 1,
+      aim: 'See that abiding is enjoyable.',
+      pray: [{ r: 'John 15:4', p: 'Abide in me', w: 'Turn it into a prayer.' }],
+      stops: [
+        {
+          q: 'How does a branch live?',
+          min: 25,
+          read: 'I, I.A',
+          ids: ['1.I', '1.I.A', '1.IX'],
+          verses: [{ r: 'John 15:5', p: 'I am the vine', w: '' }],
+          ask: ['When did you last enjoy this?'],
+          cover: ['Joined <b>already</b>'],
+          note: { id: '1.nowhere', t: 'gone' },
+        },
+        { q: 'A question nobody has added', min: 15 },
+        { min: 5 },
+      ],
+      close: 'Each person thanks Him.',
+    },
+    { n: 9, stops: [{ q: 'No such message' }] },
+  ],
+};
+const study = `S.ui.msg = 1; openIx('group'); await w(200);`;
+
+test(
+  'Group study shows a guide, and answers written there are saved with the question',
+  options,
+  async () => {
+    const dir = newDevice();
+    writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(guide));
+    const page = await mac(
+      dir,
+      `S.questions.push(newQ('How does a branch live?', 1), newQ('Another question', 1)); ${study}
+     const ed = $('#gs1 .ans');
+     ed.focus();
+     document.execCommand('insertText', false, 'By staying joined.');
+     $('[data-a=gsadd]').click();
+     await w(1500);
+     return JSON.stringify({
+       stops: $$('.gsk').length,
+       points: $$('.gsp').map(p => p.dataset.id),
+       phrase: $('#gs0 .gm').textContent,
+       cover: $('.gsc').textContent,
+       minutes: $('.gsbar').innerText.match(/\\d+(?= min)/g).map(Number),
+       other: $$('.gsrest').length,
+       questions: S.questions.map(q => q.text),
+       errors: $('#ixb').innerText.includes('undefined'),
+     });`,
+    );
+    assert.deepEqual(page, {
+      stops: 2,
+      points: ['1.I', '1.I.A'],
+      phrase: 'Abide in me',
+      cover: 'Joined <b>already</b>',
+      minutes: [10, 25, 15, 10],
+      other: 1,
+      questions: ['How does a branch live?', 'Another question', 'A question nobody has added'],
+      errors: false,
+    });
+    const saved = JSON.parse(readFileSync(join(dir, 'mac/notes.json'), 'utf8'));
+    assert.equal(saved.questions[0].answer, 'By staying joined.');
+    assert.equal(saved.questions[2].answer, '');
+  },
+);
+
+test('Group study makes its own plan when a training has no guide', options, async () => {
+  const [points, questions, broken] = await mac(
+    newDevice(),
+    `const look = () => [$$('.gsk').length, $('.gsbar').innerText.match(/\\d+(?= min)/g).reduce((a, b) => a + +b, 0)];
+     ${study}
+     const a = look();
+     S.questions.push(newQ('What does the vine supply to the branch?', 1), newQ('How do we remain in His love?', 1));
+     drawIx();
+     const b = look();
+     return JSON.stringify([a, b, readGuide({ messages: [null, { n: 1 }, { n: 1, stops: 'x' }] }).size + readGuide(null).size]);`,
+  );
+  assert.deepEqual(points, [3, 60]);
+  assert.deepEqual(questions, [2, 60]);
+  assert.equal(broken, 0);
+});
+
+test('your own study questions lead when the guide was written before them', options, async () => {
+  const dir = newDevice();
+  writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(guide));
+  const out = await mac(
+    dir,
+    `S.questions.push(newQ('What does the vine supply?', 1), newQ('How do we remain?', 1)); ${study}
+     return JSON.stringify([$$('.gss .gsa').length, $$('.gsk').length, $$('.gsmore > div > .gst').map(b => b.textContent), $('.gsaim').textContent]);`,
+  );
+  assert.deepEqual(out, [
+    2,
+    2,
+    ['How does a branch live?', 'A question nobody has added'],
+    'See that abiding is enjoyable.',
+  ]);
+});
+
+test('a plan the app makes starts from the point a question quotes', options, async () => {
+  const out = await mac(
+    newDevice(),
+    `S.notes['1.I.B'] = 'Lord, everything the branch needs is in You';
+     S.questions.push(newQ('“A branch lives by staying joined to the vine.” Explain.', 1), newQ('What do John 15:4 and 15:9 and I.B.2 say about our living?', 1));
+     ${study}
+     const [a, b] = studyOf(1).stops;
+     return JSON.stringify([a.ids, a.read, a.cover.length, a.hard[0], a.verses.map(v => v.r), a.note?.id, b.ids[0], b.verses.map(v => v.r)]);`,
+  );
+  assert.deepEqual(out[0], ['1.I', '1.I.A', '1.I.B']);
+  assert.equal(out[1], 'I, I.A, I.B');
+  assert.equal(out[2], 2);
+  assert.match(out[3], /^Read I aloud/);
+  assert.deepEqual(out[4], ['John 15:4', 'John 15:5']);
+  assert.equal(out[5], '1.I.B');
+  assert.equal(out[6], '1.I.B.2');
+  assert.ok(out[7].includes('John 15:4') && out[7].includes('John 15:9'));
+});
+
+test('a question keeps its part of the guide after a small change of wording', options, async () => {
+  const dir = newDevice();
+  writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(guide));
+  const out = await mac(
+    dir,
+    `S.questions.push(newQ('How does the branch live and grow?', 1)); ${study}
+     const { stops, rest } = studyOf(1);
+     return JSON.stringify([stops[0].q, !!stops[0].mine, stops[0].cover, rest.length]);`,
+  );
+  assert.deepEqual(out, ['How does the branch live and grow?', true, ['Joined <b>already</b>'], 0]);
+});
+
+test('the hour keeps going while you look something up', options, async () => {
+  const [chip, at, whole, noReset] = await mac(
+    newDevice(),
+    `${study}
+     $('#gsgo').click();
+     clk.since -= 15 * 60000;
+     S.ui.msg = 2;
+     S.ui.view = 'outline';
+     draw();
+     const chip = $('#hour').hidden ? '' : $('#hour').textContent;
+     $('#hour').click();
+     await w(200);
+     $('#gslen').value = '90';
+     $('#gslen').dispatchEvent(new Event('change', { bubbles: true }));
+     const at = [S.ui.msg, $('#gsnow').textContent.slice(0, 2), $('.gsbar .on b').textContent];
+     $('#gsreset').click();
+     return JSON.stringify([chip.slice(0, 9), at, $('#gsnow').textContent, $('#gsreset').hidden]);`,
+  );
+  assert.equal(chip, 'Message 1');
+  assert.equal(at[0], 1);
+  assert.ok(['74', '75'].includes(at[1]));
+  // Fifteen minutes in is still the prayer when the study is ninety minutes long, or the moment after it.
+  assert.ok(['Pray', '1'].includes(at[2]));
+  assert.deepEqual([whole, noReset], ['90:00', true]);
+});
+
+test('the phone gets the group study guide too', options, async () => {
+  const dir = newDevice();
+  writeFileSync(join(dir, 'mac/guide.json'), JSON.stringify(guide));
+  await mac(dir, `${turnOn} return JSON.stringify(1);`);
+  assert.match(
+    await phone(
+      dir,
+      `S.ui.msg = 1; openIx('group'); return $('.gsaim').textContent + (main.scrollWidth <= main.clientWidth ? ' fits' : ' too wide')`,
+    ),
+    /abiding is enjoyable\. fits/,
+  );
+});
+
 describe('the app', { concurrency: 3 }, () => tests.forEach(t => it(...t)));

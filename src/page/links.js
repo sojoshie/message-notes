@@ -104,7 +104,7 @@ function peekRef(a) {
     mine = !at && myVerses().get(r);
   peekShow(
     a,
-    `<div data-id="${key ? key.split('~')[0] : id}"><b class="sl">${esc(r)}</b><div class="so">${at ? at.map(([k, s, e]) => (s == null ? paint(k) : pieceHTML(k, s, e))).join(' ') : mine ? esc(mine.t) : '<span class="quiet">This one isn’t printed in your outline.</span>'}</div><div class="ops">${at || mine ? `<button data-a="refquote" data-r="${esc(r)}">${qV() ? 'Add verse to answer' : 'Quote in note'}</button>` : ''}<button data-a="refadd" data-r="${esc(r)}">Add a link only</button><button data-a="bible" data-r="${esc(r)}">Read online ↗</button></div></div>`,
+    `<div data-id="${key ? key.split('~')[0] : id}"><b class="sl">${esc(r)}</b><div class="so">${at ? at.map(([k, s, e]) => (s == null ? paint(k) : pieceHTML(k, s, e))).join(' ') : mine ? esc(mine.t) : '<span class="quiet">This one isn’t printed in your outline.</span>'}</div><div class="ops">${S.ui.view === 'index' ? '' : `${at || mine ? `<button data-a="refquote" data-r="${esc(r)}">${qV() ? 'Add verse to answer' : 'Quote in note'}</button>` : ''}<button data-a="refadd" data-r="${esc(r)}">Add a link only</button>`}<button data-a="bible" data-r="${esc(r)}">Read online ↗</button></div></div>`,
   );
 }
 function addRef(r, whole) {

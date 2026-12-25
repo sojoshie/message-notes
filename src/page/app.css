@@ -3013,6 +3013,12 @@ dialog h2 {
   margin: 0 -14px 10px;
   padding: 0 14px;
 }
+.phone .ix.gs {
+  padding: 0 0 60px;
+}
+.phone .ix.gs > .bar:first-child {
+  margin: 0;
+}
 .phone .ix > .bar:first-child button {
   flex: none;
   min-height: 38px;
@@ -3032,6 +3038,395 @@ dialog h2 {
 .phone dialog [data-i].primary,
 .phone dialog [data-s='keys'] {
   display: none;
+}
+/* group study */
+:root {
+  --deep: #12384a;
+  --pale: #eef4f5;
+  --now: #ffd34d;
+  --stress: #ffe27a;
+}
+:root[data-theme='dark'] {
+  --deep: #0d2f3e;
+  --pale: #1e2629;
+  --stress: #6d5710;
+}
+.ix.gs {
+  max-width: none;
+  padding: 0 0 80px;
+}
+.gs .ixbar {
+  padding: 12px 36px;
+  margin: 0;
+}
+.gsb {
+  padding: 28px max(36px, calc((100cqw - 1180px) / 2));
+  font: var(--fs) / 1.5 var(--serif);
+}
+.gsb :is(h3, h4, p, blockquote, ul, ol) {
+  margin: 0;
+}
+.gsb > p {
+  max-width: 46em;
+  margin-top: 10px;
+}
+.gsb h3 {
+  font: 700 calc(var(--fs) * 1.4) / 1.28 var(--serif);
+  text-wrap: pretty;
+}
+.gsb h4 {
+  font: 700 var(--fs) / 1.4 var(--serif);
+}
+.gsb h3 small {
+  font: 13px var(--sans);
+  color: var(--soft);
+  white-space: nowrap;
+}
+.gstop {
+  background: var(--deep);
+  color: #fff;
+}
+.gsb.gstop > p {
+  margin: 0;
+  color: #dceaef;
+}
+.gstop h1 {
+  font: 700 calc(var(--fs) * 2) / 1.14 var(--serif);
+  margin: 0;
+  max-width: 22em;
+  text-wrap: balance;
+}
+.gsb.gstop .gsaim {
+  font-size: calc(var(--fs) * 1.1);
+  margin-top: 10px;
+}
+.gsbar {
+  display: flex;
+  gap: 3px;
+  margin-top: 22px;
+}
+.gsbar button {
+  min-width: 0;
+  padding: 9px 11px;
+  text-align: left;
+  font: 13px/1.25 var(--sans);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+  overflow: hidden;
+}
+.gsbar button:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+.gsbar b {
+  display: block;
+  font: 700 17px/1.25 var(--serif);
+}
+.gsbar .past {
+  background: rgba(255, 255, 255, 0.05);
+}
+.gsbar .on,
+.gsbar .on:hover {
+  background: var(--now);
+  color: #1b2329;
+}
+.gsclk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  margin-top: 16px;
+  font: 14px var(--sans);
+}
+.gsclk output {
+  min-width: 3.1em;
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gsclk button {
+  background: rgba(255, 255, 255, 0.13);
+  padding: 8px 14px;
+}
+.gsclk #gsgo {
+  background: #fff;
+  color: #12384a;
+  font-weight: 600;
+}
+.gsclk label {
+  margin-left: auto;
+  color: #dceaef;
+}
+.gsclk select {
+  border: 0;
+  border-radius: 6px;
+  padding: 7px 6px;
+  background: rgba(255, 255, 255, 0.13);
+  color: #fff;
+}
+.gsclk option {
+  color: #000;
+}
+.gstop :focus-visible {
+  outline-color: var(--now);
+}
+.gspale,
+.gsh {
+  background: var(--pale);
+}
+.gspale > button {
+  margin-top: 14px;
+}
+.gspale > button,
+.gsadd button {
+  font: 14px var(--sans);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 7px 13px;
+}
+.gstwo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px 30px;
+  margin-top: 14px;
+}
+.gsb.gstold {
+  margin: 0;
+  padding-bottom: 0;
+  max-width: none;
+  font-size: 14px;
+  color: var(--soft);
+}
+.gss {
+  border-bottom: 1px solid var(--line);
+}
+.gss > h3:has(.gsk) {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  max-width: 44em;
+}
+.gsk {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--deep);
+  color: #fff;
+  font-size: 19px;
+}
+.gsadd {
+  padding-top: 16px;
+}
+.gss > div {
+  margin-top: 14px;
+}
+.gss h4 {
+  margin: 20px 0 6px;
+}
+.gsv + .gsv {
+  margin-top: 16px;
+}
+.gstwo .gsv {
+  margin: 0;
+}
+.gsb .gsv h4 {
+  margin: 0;
+  color: var(--verse);
+}
+.gsb .gsv blockquote {
+  margin: 2px 0 4px;
+  padding: 0;
+  border: 0;
+}
+.gsv sup {
+  font-size: 0.62em;
+  line-height: 0;
+  color: var(--soft);
+}
+.gsv > p,
+.gso p {
+  color: var(--soft);
+  max-width: 44em;
+}
+.gm {
+  background: var(--stress);
+  border-radius: 0;
+  margin: 0;
+}
+.gsb .gsq {
+  padding-left: 1.2em;
+  font-size: calc(var(--fs) * 1.08);
+}
+.gsq li + li {
+  margin-top: 6px;
+}
+.gst {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin-left: -9px;
+  text-align: left;
+  font: 600 calc(var(--fs) * 0.92) / 1.4 var(--serif);
+  color: var(--accent);
+}
+.gst i {
+  flex: none;
+  border: solid transparent;
+  border-width: 4px 0 4px 6px;
+  border-left-color: currentColor;
+  transition: transform 0.14s var(--ease);
+}
+.gst[aria-expanded='true'] i {
+  transform: rotate(90deg);
+}
+.gst[aria-expanded='false'] + .gsf {
+  display: none;
+}
+.gsp {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  gap: 6px;
+  align-items: baseline;
+  padding: 6px 0;
+}
+.gsp .loc {
+  text-align: left;
+}
+.gsp .mine {
+  font-family: var(--note);
+  color: var(--soft);
+  margin-top: 4px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+}
+.gs .gsa {
+  margin: 18px 0 0;
+  padding: 0;
+  background: none;
+}
+.gsa .ed {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 3.2em;
+}
+.gsa .ops {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4px 0 0 -9px;
+  font: 13px var(--sans);
+}
+.gsa .ops [aria-pressed='true'] {
+  box-shadow: none;
+  color: var(--accent);
+  font-weight: 650;
+}
+.gss aside {
+  font-size: calc(var(--fs) * 0.94);
+  margin-top: 18px;
+}
+.gss aside > :first-child {
+  margin-top: 0;
+}
+.gss aside h4:hover .hid {
+  opacity: 1;
+}
+.gss aside > .quiet {
+  margin-top: 12px;
+}
+.gss :is(aside ol, .gsc) {
+  padding-left: 1.4em;
+}
+.gss aside li + li {
+  margin-top: 5px;
+}
+.gsc {
+  list-style: '✓  ';
+}
+.gsh {
+  border-radius: 10px;
+  padding: 8px 16px 14px;
+}
+.gsh .gst {
+  color: var(--ink);
+}
+.gsrest + .gsrest,
+.gso {
+  margin-top: 16px;
+}
+.gsrest > p {
+  font-weight: 600;
+}
+.gsb .prf {
+  max-width: 640px;
+  margin-top: 16px;
+}
+.gsb .prf input,
+.gsb .prf button {
+  font: 14px var(--sans);
+}
+.gstips .gsf > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 18px 30px;
+  margin-top: 10px;
+  font-size: calc(var(--fs) * 0.94);
+}
+.gstips p {
+  color: var(--soft);
+}
+.gstips p b {
+  display: block;
+  color: var(--ink);
+}
+#hour {
+  flex: none;
+  padding: 5px 10px;
+  background: var(--now);
+  color: #1b2329;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+#hour[hidden] {
+  display: none !important;
+}
+#hour.off {
+  background: var(--hover);
+  color: inherit;
+}
+@container (min-width: 820px) {
+  .gsg {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    gap: 44px;
+  }
+  .gss .gsg > aside {
+    margin-top: 0;
+  }
+}
+@container (max-width: 560px) {
+  .gsb {
+    padding: 22px 16px;
+  }
+  .gs .ixbar {
+    padding: 10px 12px;
+  }
+  .gstop h1 {
+    font-size: calc(var(--fs) * 1.6);
+  }
+  .gsb h3 {
+    font-size: calc(var(--fs) * 1.24);
+  }
+  .gsbar button {
+    padding: 7px 5px;
+    font-size: 12px;
+  }
+  .gsbar b {
+    font-size: 15px;
+  }
 }
 @media print {
   :root,
@@ -3122,5 +3517,38 @@ dialog h2 {
   .note,
   .ed {
     border: 0 !important;
+  }
+  .gs {
+    --fs: 10pt;
+  }
+  .gsb {
+    padding: 8pt 0;
+    background: none;
+  }
+  .gsb.gstop,
+  .gsb.gstop > p,
+  .gsbar button {
+    background: none;
+    color: #000;
+  }
+  .gsbar button {
+    border: 1px solid #999;
+  }
+  .gst[aria-expanded='false'] {
+    display: none;
+  }
+  .gsclk,
+  .gst i,
+  .gsadd,
+  .gspale > button,
+  .gstips {
+    display: none !important;
+  }
+  .gsv,
+  .gsh {
+    break-inside: avoid;
+  }
+  .gsb :is(h3, h4) {
+    break-after: avoid;
   }
 }
